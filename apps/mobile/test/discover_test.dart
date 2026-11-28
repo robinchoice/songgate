@@ -422,7 +422,7 @@ void main() {
       () {
         // ITSAppUsesNonExemptEncryption is false in Info.plist only while this holds
         final ciphers = RegExp(
-          r'\b\w*(Cipher|Engine|Poly1305)\b|package:(cryptography|encrypt)\b',
+          r'\b\w*(Cipher|Engine|Poly1305)\b|package:(cryptography|encrypt)\w*',
         );
         final offenders = Directory('lib')
             .listSync(recursive: true)
