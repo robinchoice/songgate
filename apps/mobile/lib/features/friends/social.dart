@@ -211,10 +211,8 @@ class SocialNotifier extends Notifier<Social> {
   );
 }
 
-String _origin() => apiUrl.replaceFirst(RegExp(r'/+$'), '');
-
 String inviteUrl(Friend me) =>
-    '${_origin()}/f/${inviteSlugs[me.platform]}?name=${Uri.encodeQueryComponent(me.name)}${me.id == null ? '' : '&u=${me.id}'}';
+    '$apiOrigin/f/${inviteSlugs[me.platform]}?name=${Uri.encodeQueryComponent(me.name)}${me.id == null ? '' : '&u=${me.id}'}';
 
 String inviteText(Friend me, Messages t) =>
     t.inviteText(platforms[me.platform]!, inviteUrl(me));
@@ -222,8 +220,8 @@ String inviteText(Friend me, Messages t) =>
 /// A share page may name its sender, so the recipient can save them and
 /// answer with their own service. Same as shareUrl in packages/shared.
 String shareUrl(String path, Friend? from) => from == null
-    ? '${_origin()}$path'
-    : '${_origin()}$path?from=${Uri.encodeQueryComponent(from.name)}&service=${inviteSlugs[from.platform]}';
+    ? '$apiOrigin$path'
+    : '$apiOrigin$path?from=${Uri.encodeQueryComponent(from.name)}&service=${inviteSlugs[from.platform]}';
 
 /// Without services only the share page, for group chats where everyone
 /// picks their own. One service gets its link, several get one line each
@@ -244,7 +242,7 @@ String friendsMessage(
   final everyone = shareUrl(song.sharePath, from);
   // Every message ends with where it was made, so recipients find Songgate too
   final footer =
-      '\n\n${t.sharedWith} ${_origin().replaceFirst(RegExp(r'^https?://'), '')}';
+      '\n\n${t.sharedWith} ${apiOrigin.replaceFirst(RegExp(r'^https?://'), '')}';
   // A friend whose service has no podcasts gets the share page
   final chosen =
       (services ?? friends.map((friend) => friend.platform).toSet().toList())

@@ -1,7 +1,7 @@
 import type { Conversion, Platform } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, normalize, providerCall, recording, pageMeta, ResolutionError, youtube, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, normalize, providerCall, recording, pageMeta, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
 import { spotifyTrackIds } from './spotify';
 import { tidalAlbums, tidalCatalog, tidalPageMeta, tidalSearch } from './tidal';
 
@@ -169,7 +169,7 @@ export function findAlbums(target: Platform, source: Album, country: string, cur
   const { get, signal } = current;
   return providerCall(target, signal, async () => {
     const exact = source.upc ? await upcCandidates(target, source.upc, country, current) : [];
-    if (exact.length) return exact.slice(0, 8);
+    if (exact.length) return topCandidates(exact);
     const score = albumScore(source);
     const query = `${source.artist} ${withoutEdition(source.title) || source.title}`;
     let ranked: { rank: number; candidate: Candidates[number] }[];
@@ -202,6 +202,6 @@ export function findAlbums(target: Platform, source: Album, country: string, cur
       ranked = [];
     }
     const candidates = ranked.toSorted((a, b) => b.rank - a.rank).map(({ candidate }) => candidate);
-    return [...new Map(candidates.map(candidate => [candidate.url, candidate])).values()].slice(0, 8);
+    return topCandidates(candidates);
   });
 }

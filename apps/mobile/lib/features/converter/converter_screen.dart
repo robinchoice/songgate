@@ -259,7 +259,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         ? english
         : german;
     launchUrl(
-      Uri.parse('${apiUrl.replaceFirst(RegExp(r'/+$'), '')}/$path'),
+      Uri.parse('$apiOrigin/$path'),
       mode: LaunchMode.externalApplication,
     );
   }

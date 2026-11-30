@@ -1,7 +1,7 @@
 import type { Conversion, Platform, PodcastApp } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
-import { appleArtwork600, deezerData, deezerFound, https, itunesResults, normalize, pageMeta, providerCall, ResolutionError, youtube, type MusicLink, type Session } from './providers';
+import { appleArtwork600, deezerData, deezerFound, https, itunesResults, normalize, pageMeta, parsed, providerCall, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
 import { spotifyApi } from './spotify';
 
 // Shows and episodes. There is no ISRC for podcasts: a show is found by its name, an episode by
@@ -108,10 +108,6 @@ const spotifyShows = z.object({ shows: z.object({ items: z.array(z.object({
 const spotifyEpisodes = z.object({ items: z.array(z.object({
   id: z.string(), name: z.string(), release_date: z.string().optional(), images: z.array(z.object({ url: z.string() })).default([]),
 }).nullable()) });
-const parsed = <T extends z.ZodType>(schema: T, items: unknown[]): z.infer<T>[] => items.flatMap(item => {
-  const result = schema.safeParse(item);
-  return result.success ? [result.data] : [];
-});
 // How far an episode's release date may be off on another service
 const releaseSlack = 3 * 86_400_000;
 // "2026-11-04 10:51:32" from Deezer is UTC like the others
@@ -346,6 +342,6 @@ export function findPodcasts(kind: 'podcast' | 'episode', target: Platform, sour
     const candidates = kind === 'podcast'
       ? (await findShows(target, source, country, current, youtubeMusic, found)).map(({ id: _, ...candidate }) => candidate)
       : await findEpisodes(target, source, country, current, youtubeMusic, found);
-    return [...new Map(candidates.map(candidate => [candidate.url, candidate])).values()].slice(0, 8);
+    return topCandidates(candidates);
   });
 }

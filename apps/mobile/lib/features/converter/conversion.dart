@@ -34,17 +34,17 @@ String serviceName(String platform, String kind) =>
     ? 'Apple Podcasts'
     : platforms[platform] ?? platform;
 
-const _sources = {
-  'appleMusic': r'(?:music|podcasts|itunes)\.apple\.com/',
-  'youtubeMusic': r'youtu(?:be\.com|\.be)/',
-  'spotify': r'open\.spotify\.com/|spotify\.link/',
-  'deezer': r'deezer\.com/',
-  'tidal': r'tidal\.com/',
+final _sources = {
+  'appleMusic': RegExp(r'(?:music|podcasts|itunes)\.apple\.com/'),
+  'youtubeMusic': RegExp(r'youtu(?:be\.com|\.be)/'),
+  'spotify': RegExp(r'open\.spotify\.com/|spotify\.link/'),
+  'deezer': RegExp(r'deezer\.com/'),
+  'tidal': RegExp(r'tidal\.com/'),
 };
 
 /// The service a pasted link comes from, before the API has looked at it.
 String? sourceOf(String input) => _sources.entries
-    .where((entry) => RegExp(entry.value).hasMatch(input))
+    .where((entry) => entry.value.hasMatch(input))
     .map((entry) => entry.key)
     .firstOrNull;
 

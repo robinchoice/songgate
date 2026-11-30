@@ -33,6 +33,13 @@ export function recording(title: string, artists: string[]) {
 }
 export const itunesResults = (body: unknown) => z.object({ results: z.array(z.unknown()) }).parse(body).results;
 export const deezerData = (body: unknown) => z.object({ data: z.array(z.unknown()) }).parse(body).data;
+// The items that match the schema, the rest dropped
+export const parsed = <T extends z.ZodType>(schema: T, items: unknown[]): z.infer<T>[] => items.flatMap(item => {
+  const result = schema.safeParse(item);
+  return result.success ? [result.data] : [];
+});
+// Every lookup answers with at most 8 candidates, each link once
+export const topCandidates = <T extends { url: string }>(candidates: T[]) => [...new Map(candidates.map(candidate => [candidate.url, candidate])).values()].slice(0, 8);
 // Deezer reports unknown tracks, albums, shows and episodes as an error object with status 200
 export function deezerFound(body: unknown) {
   if (z.object({ error: z.unknown() }).safeParse(body).data?.error) throw new ResolutionError('SOURCE_UNAVAILABLE');

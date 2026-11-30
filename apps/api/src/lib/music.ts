@@ -2,7 +2,7 @@ import { isPodcast, platformSchema, type Conversion, type ConversionInput, type 
 import { z } from 'zod';
 import { findAlbums, loadAlbum, youtubeAlbums, type YouTubeAlbums } from './albums';
 import { findPodcasts, loadPodcast, podcastApps, youtubePodcasts, type AppleShow, type Podcast, type YouTubePodcasts } from './podcasts';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, providerCall, recording, ResolutionError, session, pageMeta, youtube, type Fetch, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, parsed, providerCall, recording, ResolutionError, session, pageMeta, topCandidates, youtube, type Fetch, type MusicLink, type Session } from './providers';
 import { spotifyCandidates } from './spotify';
 import { tidalCatalog, tidalPageMeta, tidalSearch, tidalTracks } from './tidal';
 
@@ -176,10 +176,7 @@ async function isrcCandidates(target: Platform, isrc: string, country: string, c
   return [];
 }
 
-const appleTracks = (body: unknown) => itunesResults(body).flatMap(item => {
-  const parsed = appleTrack.safeParse(item);
-  return parsed.success ? [parsed.data] : [];
-});
+const appleTracks = (body: unknown) => parsed(appleTrack, itunesResults(body));
 
 function loadSource(parsed: MusicLink, current: Session): Promise<Track> {
   const { get, signal } = current;
@@ -225,7 +222,7 @@ function findCandidates(target: Platform, source: Track, country: string, curren
   const { get, signal } = current;
   return providerCall(target, signal, async () => {
     const exact = source.isrc ? await isrcCandidates(target, source.isrc, country, current) : [];
-    if (exact.length) return exact.slice(0, 8);
+    if (exact.length) return topCandidates(exact);
     const original = recording(source.title, [source.artist]);
     const matches = (title: string, artists: string[], duration?: number) => {
       const candidate = recording(title, artists);
@@ -255,7 +252,7 @@ function findCandidates(target: Platform, source: Track, country: string, curren
     } else {
       candidates = [];
     }
-    return [...new Map(candidates.map(candidate => [candidate.url, candidate])).values()].slice(0, 8);
+    return topCandidates(candidates);
   });
 }
 
