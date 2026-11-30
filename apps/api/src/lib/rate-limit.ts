@@ -8,7 +8,8 @@ export function rateLimit(name: string, limit: number, windowMs: number) {
   let nextSweep = 0;
 
   return {
-    // Counts `amount` hits for `key`; false once they go over the limit.
+    // Counts `amount` hits for `key`; false, without counting them, if they
+    // would go over the limit, so a rejected batch leaves the rest of the quota.
     async hit(db: Database, key: string, amount = 1) {
       if (Date.now() >= nextSweep) {
         nextSweep = Date.now() + windowMs;
@@ -25,9 +26,10 @@ export function rateLimit(name: string, limit: number, windowMs: number) {
             count: sql`case when ${rateLimits.resetAt} <= now() then ${amount} else ${rateLimits.count} + ${amount} end`,
             resetAt: sql`case when ${rateLimits.resetAt} <= now() then excluded.reset_at else ${rateLimits.resetAt} end`,
           },
+          setWhere: sql`${rateLimits.resetAt} <= now() or ${rateLimits.count} + ${amount} <= ${limit}`,
         })
         .returning({ count: rateLimits.count });
-      return row!.count <= limit;
+      return row !== undefined && row.count <= limit;
     },
   };
 }
