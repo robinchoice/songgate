@@ -240,10 +240,9 @@ function findCandidates(target: Platform, source: Track, country: string, curren
         .filter(track => /^[A-Za-z0-9_-]{11}$/.test(track.id) && matches(track.title, track.artists, track.durationSeconds))
         .map(track => ({ title: track.title, url: `https://music.youtube.com/watch?v=${track.id}`, ...(track.album === undefined ? {} : { album: track.album }), ...(track.durationSeconds === undefined ? {} : { durationSeconds: track.durationSeconds }), artworkUrl: https(track.artworkUrl) }));
     } else if (target === 'deezer') {
-      candidates = deezerData(await get('https://api.deezer.com/search', { q: query, limit: '25' })).flatMap(item => {
-        const track = deezerTrack.safeParse(item);
-        return !track.success || track.data.readable === false || !matches(track.data.title, [track.data.artist.name], track.data.duration) ? [] : [deezerCandidate(track.data)];
-      });
+      candidates = parsed(deezerTrack, deezerData(await get('https://api.deezer.com/search', { q: query, limit: '25' })))
+        .filter(track => track.readable !== false && matches(track.title, [track.artist.name], track.duration))
+        .map(deezerCandidate);
     } else if (target === 'tidal') {
       const found = await tidalSearch('tracks', query, country, current);
       candidates = found ? tidalTracks(found).filter(track => matches(track.title, track.artists, track.durationSeconds)).map(tidalCandidate) : [];

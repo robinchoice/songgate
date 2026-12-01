@@ -42,8 +42,10 @@ export function accountRoutes(db: Database) {
       if (!(await mailsPerIp.hit(db, clientIp(c))) || !(await mailsPerAddress.hit(db, input.email))) return tooMany(c);
       if (!(await mayLogIn(db, input.email))) return c.json({ error: t(c).signupClosed }, 403);
       // Expired codes and sessions go, so the tables don't keep every one ever made
-      await db.delete(loginCodes).where(lt(loginCodes.expiresAt, new Date()));
-      await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
+      await Promise.all([
+        db.delete(loginCodes).where(lt(loginCodes.expiresAt, new Date())),
+        db.delete(sessions).where(lt(sessions.expiresAt, new Date())),
+      ]);
       const code = sixDigitCode();
       await db.insert(loginCodes).values({ email: input.email, codeHash: hashToken(code), expiresAt: codeExpiry() });
       await sendMail({ to: input.email, subject: t(c).loginCodeSubject(code), text: t(c).loginCodeText(code) });

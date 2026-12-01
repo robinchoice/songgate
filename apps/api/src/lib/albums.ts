@@ -1,7 +1,7 @@
 import type { Conversion, Platform } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, normalize, providerCall, recording, pageMeta, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, normalize, parsed, providerCall, recording, pageMeta, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
 import { spotifyTrackIds } from './spotify';
 import { tidalAlbums, tidalCatalog, tidalPageMeta, tidalSearch } from './tidal';
 
@@ -174,10 +174,9 @@ export function findAlbums(target: Platform, source: Album, country: string, cur
     const query = `${source.artist} ${withoutEdition(source.title) || source.title}`;
     let ranked: { rank: number; candidate: Candidates[number] }[];
     if (target === 'appleMusic') {
-      ranked = itunesResults(await get('https://itunes.apple.com/search', { term: query, entity: 'album', country, limit: '25' })).flatMap(item => {
-        const album = appleCollection.safeParse(item);
-        const rank = album.success ? score(appleName(album.data.collectionName), [album.data.artistName]) : 0;
-        return album.success && rank ? appleCandidate(album.data.collectionViewUrl, album.data.collectionName, https(album.data.artworkUrl100)).map(candidate => ({ rank, candidate })) : [];
+      ranked = parsed(appleCollection, itunesResults(await get('https://itunes.apple.com/search', { term: query, entity: 'album', country, limit: '25' }))).flatMap(album => {
+        const rank = score(appleName(album.collectionName), [album.artistName]);
+        return rank ? appleCandidate(album.collectionViewUrl, album.collectionName, https(album.artworkUrl100)).map(candidate => ({ rank, candidate })) : [];
       });
     } else if (target === 'youtubeMusic') {
       ranked = (await youtubeMusic.search(query, signal)).flatMap(album => {
@@ -185,10 +184,9 @@ export function findAlbums(target: Platform, source: Album, country: string, cur
         return rank ? [{ rank, candidate: { title: album.title, url: `https://music.youtube.com/browse/${album.id}`, artworkUrl: https(album.artworkUrl) } }] : [];
       });
     } else if (target === 'deezer') {
-      ranked = deezerData(await get('https://api.deezer.com/search/album', { q: query, limit: '25' })).flatMap(item => {
-        const album = deezerAlbum.safeParse(item);
-        const rank = album.success && album.data.available !== false ? score(album.data.title, [album.data.artist.name]) : 0;
-        return album.success && rank ? [{ rank, candidate: deezerCandidate(album.data) }] : [];
+      ranked = parsed(deezerAlbum, deezerData(await get('https://api.deezer.com/search/album', { q: query, limit: '25' }))).flatMap(album => {
+        const rank = album.available !== false ? score(album.title, [album.artist.name]) : 0;
+        return rank ? [{ rank, candidate: deezerCandidate(album) }] : [];
       });
     } else if (target === 'tidal') {
       const found = await tidalSearch('albums', query, country, current);
