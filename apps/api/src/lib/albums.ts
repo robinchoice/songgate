@@ -75,7 +75,7 @@ export function loadAlbum(link: MusicLink, current: Session, youtubeMusic: YouTu
         appleCatalog(`${link.country.toLowerCase()}/albums/${link.id}`, {}, appleAlbum, current).then(albums => albums[0]?.attributes.upc, () => { codeFailure('UPC', 'appleMusic', signal); return undefined; }),
       ]);
       const items = itunesResults(body);
-      const collection = items.map(item => appleCollection.safeParse(item).data).find(item => String(item?.collectionId) === link.id);
+      const collection = parsed(appleCollection, items).find(item => String(item.collectionId) === link.id);
       if (!collection) throw new ResolutionError('SOURCE_UNAVAILABLE');
       const firstTrack = items.values().map(item => appleTrack.safeParse(item).data).find(Boolean)?.trackName;
       album = {
@@ -184,8 +184,8 @@ export function findAlbums(target: Platform, source: Album, country: string, cur
         return rank ? [{ rank, candidate: { title: album.title, url: `https://music.youtube.com/browse/${album.id}`, artworkUrl: https(album.artworkUrl) } }] : [];
       });
     } else if (target === 'deezer') {
-      ranked = parsed(deezerAlbum, deezerData(await get('https://api.deezer.com/search/album', { q: query, limit: '25' }))).flatMap(album => {
-        const rank = album.available !== false ? score(album.title, [album.artist.name]) : 0;
+      ranked = parsed(deezerAlbum, deezerData(await get('https://api.deezer.com/search/album', { q: query, limit: '25' }))).filter(album => album.available !== false).flatMap(album => {
+        const rank = score(album.title, [album.artist.name]);
         return rank ? [{ rank, candidate: deezerCandidate(album) }] : [];
       });
     } else if (target === 'tidal') {
