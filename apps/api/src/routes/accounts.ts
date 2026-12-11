@@ -4,18 +4,18 @@ import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import type { z } from 'zod';
 import { altchaChallenge, altchaSolved } from '../lib/altcha';
-import { CODE_ATTEMPTS, codeExpiry, currentUser, generateToken, hashToken, mayLogIn, sessionExpiry, sixDigitCode, toUser, userColumns } from '../lib/auth';
+import { CODE_ATTEMPTS, codeExpiry, currentUser, generateToken, hashToken, mayLogIn, MINUTE, sessionExpiry, sixDigitCode, toUser, userColumns } from '../lib/auth';
 import { t } from '../lib/i18n';
 import { sendMail } from '../lib/mail';
 import { clientIp, rateLimit } from '../lib/rate-limit';
 
-const MINUTE = 60 * 1000;
 const mailsPerAddress = rateLimit('mails-per-address', 5, 60 * MINUTE);
 const mailsPerIp = rateLimit('mails-per-ip', 20, 60 * MINUTE);
 const codeChecksPerIp = rateLimit('code-checks-per-ip', 30, 15 * MINUTE);
 // The app asks every linked contact at most every 5 minutes, up to 500 of them
 const profilesPerIp = rateLimit('profiles-per-ip', 1500, 15 * MINUTE);
 
+const emptySocial = { friends: [], groups: [] };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function body<T extends z.ZodType>(c: Context, schema: T): Promise<z.infer<T> | null> {
@@ -119,7 +119,7 @@ export function accountRoutes(db: Database) {
       if (!user) return c.json({ error: t(c).loginRequired }, 401);
       const [saved] = await db.select().from(socials).where(eq(socials.userId, user.id));
       c.header('Cache-Control', 'no-store');
-      return c.json(saved ? { social: saved.data, revision: saved.revision } : { social: { friends: [], groups: [] }, revision: 0 });
+      return c.json(saved ? { social: saved.data, revision: saved.revision } : { social: emptySocial, revision: 0 });
     })
 
     // Saves only on top of the revision the app last saw. Otherwise another
@@ -140,7 +140,7 @@ export function accountRoutes(db: Database) {
               .returning({ revision: socials.revision });
       if (saved.length) return c.json({ revision });
       const [current] = await db.select().from(socials).where(eq(socials.userId, user.id));
-      return c.json({ error: t(c).socialConflict, social: current?.data ?? { friends: [], groups: [] }, revision: current?.revision ?? 0 }, 409);
+      return c.json({ error: t(c).socialConflict, social: current?.data ?? emptySocial, revision: current?.revision ?? 0 }, 409);
     })
 
     // What an invite already shows: name and service. Asked by apps that saved

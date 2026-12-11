@@ -1,6 +1,6 @@
 import type { Conversion } from '@app/shared';
 import { z } from 'zod';
-import { clientToken, https, ResolutionError, type Session } from './providers';
+import { clientToken, https, ResolutionError, SPOTIFY_ID, type Session } from './providers';
 
 // Spotify has no open catalogue API. Songs and albums are found through ListenBrainz, which maps
 // artist and title to Spotify track IDs, and confirmed on Spotify's own pages. Only finding podcasts
@@ -14,7 +14,7 @@ export async function spotifyTrackIds(artist: string, track: string, limit: numb
   const entries = listenBrainz.parse(await get('https://labs.api.listenbrainz.org/spotify-id-from-metadata/json', {
     artist_name: artist, track_name: track, release_name: '',
   }));
-  return [...new Set(entries.flatMap(entry => entry.spotify_track_ids))].filter(id => /^[A-Za-z0-9]{22}$/.test(id)).slice(0, limit);
+  return [...new Set(entries.flatMap(entry => entry.spotify_track_ids))].filter(id => SPOTIFY_ID.test(id)).slice(0, limit);
 }
 
 const metadataSchema = z.object({

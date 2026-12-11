@@ -20,6 +20,9 @@ export type Fetch = (url: URL, init: RequestInit) => Promise<Response>;
 // show is the show's ID of an Apple Podcasts episode, whose links name both.
 export type MusicLink = { kind: Kind; platform: Exclude<Platform, 'amazonMusic'>; id: string; country: string; show?: string };
 
+export const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
+export const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
 export const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function recording(title: string, artists: string[]) {
   const credits = [...artists];
@@ -45,6 +48,8 @@ export function deezerFound(body: unknown) {
   if (z.object({ error: z.unknown() }).safeParse(body).data?.error) throw new ResolutionError('SOURCE_UNAVAILABLE');
   return body;
 }
+// Pages that answer only browsers
+export const BROWSER_USER_AGENT = 'Mozilla/5.0 (compatible; Songgate/0.3)';
 export const https = (url?: string | null) => url?.startsWith('https://') ? url : null;
 // Apple's artwork URLs name their size, the iTunes API hands out 100×100
 export const appleArtwork600 = (url?: string | null) => url?.replace('/100x100bb.', '/600x600bb.');
@@ -77,7 +82,7 @@ export function session(requestSignal: AbortSignal | undefined, fetcher: Fetch) 
     return response;
   };
   const get = async (origin: string, params: Record<string, string>): Promise<unknown> => (await request(origin, params)).json();
-  const page = async (origin: string) => (await request(origin, {}, { 'user-agent': 'Mozilla/5.0 (compatible; Songgate/0.3)' })).text();
+  const page = async (origin: string) => (await request(origin, {}, { 'user-agent': BROWSER_USER_AGENT })).text();
   const spotifyPage = (path: string) => page(`https://open.spotify.com/${path}`);
   const tidalPage = (path: string) => page(`https://tidal.com/${path}`);
   return { controller, signal, fetcher, request, get, spotifyPage, tidalPage };

@@ -1,7 +1,7 @@
 import type { Conversion, Platform, PodcastApp } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
-import { appleArtwork600, deezerData, deezerFound, https, itunesResults, normalize, pageMeta, parsed, providerCall, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
+import { appleArtwork600, BROWSER_USER_AGENT, deezerData, deezerFound, https, itunesResults, normalize, pageMeta, parsed, providerCall, ResolutionError, SPOTIFY_ID, topCandidates, youtube, YOUTUBE_VIDEO_ID, type MusicLink, type Session } from './providers';
 import { spotifyApi } from './spotify';
 
 // Shows and episodes. There is no ISRC for podcasts: a show is found by its name, an episode by
@@ -130,7 +130,7 @@ export function podcastApps(appleId?: string, feedUrl?: string): PodcastApp[] {
 async function appleEpisodePage(link: MusicLink, { fetcher, signal }: Session): Promise<Podcast> {
   let url = new URL(appleEpisodeUrl(link.country, link.show ?? '', link.id));
   for (let hop = 0; hop < 3; hop++) {
-    const response = await fetcher(url, { signal, redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 (compatible; Songgate/0.3)' } });
+    const response = await fetcher(url, { signal, redirect: 'manual', headers: { 'user-agent': BROWSER_USER_AGENT } });
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location) {
       url = new URL(location, url);
@@ -269,7 +269,7 @@ async function findShows(target: Platform, source: Podcast, country: string, cur
   if (target === 'spotify') {
     const body = await spotifyApi('search', { q: source.show, type: 'show', market: country, limit: '20' }, current);
     if (body === null) return [];
-    const shows = spotifyShows.parse(body).shows.items.flatMap(show => show && /^[A-Za-z0-9]{22}$/.test(show.id) ? [show] : []);
+    const shows = spotifyShows.parse(body).shows.items.flatMap(show => show && SPOTIFY_ID.test(show.id) ? [show] : []);
     return byScore(shows, show => showScore(show.name, source.show))
       .map(show => ({ id: show.id, title: show.name, url: `https://open.spotify.com/show/${show.id}`, artworkUrl: https(show.images[0]?.url) }));
   }
@@ -286,7 +286,7 @@ async function findEpisodes(target: Platform, source: Podcast, country: string, 
   if (target === 'youtubeMusic') {
     // YouTube searches episodes directly, its results name their show but no date
     ranked = (await youtubeMusic.episodes(`${source.show} ${source.title}`, current.signal)).flatMap(episode => {
-      const rank = /^[A-Za-z0-9_-]{11}$/.test(episode.id) && showScore(episode.show, source.show) ? score(episode.title) : 0;
+      const rank = YOUTUBE_VIDEO_ID.test(episode.id) && showScore(episode.show, source.show) ? score(episode.title) : 0;
       return rank ? [{ rank, candidate: { title: episode.title, url: `https://music.youtube.com/watch?v=${episode.id}`, artworkUrl: https(episode.artworkUrl) } }] : [];
     });
   } else if (target === 'appleMusic') {
@@ -329,7 +329,7 @@ async function findEpisodes(target: Platform, source: Podcast, country: string, 
     const body = show ? await spotifyApi(`shows/${show.id}/episodes`, { market: country, limit: '50' }, current) : null;
     if (body !== null) {
       ranked = spotifyEpisodes.parse(body).items.flatMap(episode => {
-        const rank = episode && /^[A-Za-z0-9]{22}$/.test(episode.id) ? score(episode.name, time(episode.release_date)) : 0;
+        const rank = episode && SPOTIFY_ID.test(episode.id) ? score(episode.name, time(episode.release_date)) : 0;
         return episode && rank ? [{ rank, candidate: { title: episode.name, url: `https://open.spotify.com/episode/${episode.id}`, artworkUrl: https(episode.images[0]?.url) } }] : [];
       });
     }

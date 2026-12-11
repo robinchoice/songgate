@@ -1,5 +1,4 @@
-import { messages, platforms } from '@app/shared';
-import { linkedFriend } from '#lib/friends.svelte.ts';
+import { linkedFriend, messages, platforms } from '@app/shared';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, url, parent }) => {

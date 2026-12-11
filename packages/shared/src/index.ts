@@ -89,6 +89,14 @@ export interface Song {
 export interface Friend { name: string; platform: Platform; id?: string }
 export const inviteSlugs: Record<Platform, string> = { appleMusic: 'apple', youtubeMusic: 'youtube', spotify: 'spotify', deezer: 'deezer', tidal: 'tidal', amazonMusic: 'amazon' };
 
+// Who a link names: an invite (/f/<service>?name=…) or the sender of a share page (?from=…&service=…).
+// The name is capped like the fields that save one.
+export function linkedFriend(name: string | null, slug: string | null | undefined): Friend | null {
+  const trimmed = (name ?? '').trim().slice(0, 40);
+  const platform = platformSchema.options.find(platform => inviteSlugs[platform] === slug);
+  return trimmed && platform ? { name: trimmed, platform } : null;
+}
+
 // A share page may name its sender, so the recipient can save them and answer with their own service
 export function shareUrl(origin: string, path: string, from: Friend | null): string {
   return from ? `${origin}${path}?${new URLSearchParams({ from: from.name, service: inviteSlugs[from.platform] })}` : `${origin}${path}`;

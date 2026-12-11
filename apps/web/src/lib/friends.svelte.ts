@@ -82,11 +82,3 @@ export async function shareInvite(origin: string, me: Friend, copied: string) {
     return false;
   }
 }
-
-// Who a link names: an invite (/f/<service>?name=…) or the sender of a share page (?from=…&service=…).
-// The name is capped like the fields that save one.
-export function linkedFriend(name: string | null, slug: string | null | undefined): Friend | null {
-  const trimmed = (name ?? '').trim().slice(0, 40);
-  const platform = platformSchema.options.find(platform => inviteSlugs[platform] === slug);
-  return trimmed && platform ? { name: trimmed, platform } : null;
-}

@@ -1,6 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { countries, messages, serviceName, servicesFor, type Song, sourceLink } from '@app/shared';
-import { linkedFriend } from '#lib/friends.svelte.ts';
+import { countries, linkedFriend, messages, serviceName, servicesFor, type Song, sourceLink } from '@app/shared';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, fetch, request, url, locals }) => {

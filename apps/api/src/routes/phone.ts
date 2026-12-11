@@ -3,7 +3,7 @@ import { type Database, phoneCodes, users } from '@app/db';
 import { discoverEvaluateSchema, phoneSchema, phoneVerifySchema } from '@app/shared';
 import { and, eq, gt, isNotNull, lt, ne, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
-import { CODE_ATTEMPTS, codeExpiry, currentUser, hashToken, sixDigitCode, toUser, userColumns } from '../lib/auth';
+import { CODE_ATTEMPTS, codeExpiry, currentUser, DAY, hashToken, MINUTE, sixDigitCode, toUser, userColumns } from '../lib/auth';
 import { t } from '../lib/i18n';
 import { blindEvaluate, oprfReady, phoneKey } from '../lib/oprf';
 import { clientIp, rateLimit } from '../lib/rate-limit';
@@ -11,8 +11,6 @@ import { sendSms, smsReady } from '../lib/sms';
 import { captureException } from '../monitoring';
 import { body, tooMany } from './accounts';
 
-const MINUTE = 60 * 1000;
-const DAY = 24 * 60 * MINUTE;
 // Each SMS costs money and reaches a person: few per account, per number and per address
 const smsPerUser = rateLimit('sms-per-user', 3, 60 * MINUTE);
 const smsPerNumber = rateLimit('sms-per-number', 3, 60 * MINUTE);

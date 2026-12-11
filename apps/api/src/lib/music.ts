@@ -2,7 +2,7 @@ import { isPodcast, platformSchema, type Conversion, type ConversionInput, type 
 import { z } from 'zod';
 import { findAlbums, loadAlbum, youtubeAlbums, type YouTubeAlbums } from './albums';
 import { findPodcasts, loadPodcast, podcastApps, youtubePodcasts, type AppleShow, type Podcast, type YouTubePodcasts } from './podcasts';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, parsed, providerCall, recording, ResolutionError, session, pageMeta, topCandidates, youtube, type Fetch, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, parsed, providerCall, recording, ResolutionError, session, pageMeta, SPOTIFY_ID, topCandidates, youtube, YOUTUBE_VIDEO_ID, type Fetch, type MusicLink, type Session } from './providers';
 import { spotifyCandidates } from './spotify';
 import { tidalCatalog, tidalPageMeta, tidalSearch, tidalTracks } from './tidal';
 
@@ -30,7 +30,7 @@ const YOUTUBE_HOSTS = ['music.youtube.com', 'www.youtube.com', 'youtube.com', 'm
 
 function youtubeVideoId(url: URL) {
   const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.pathname === '/watch' ? url.searchParams.get('v') : null;
-  if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new ResolutionError('INVALID_LINK');
+  if (!id || !YOUTUBE_VIDEO_ID.test(id)) throw new ResolutionError('INVALID_LINK');
   return id;
 }
 
@@ -83,7 +83,7 @@ export function musicSource(input: string): MusicLink {
       const parts = url.pathname.split('/').filter(Boolean);
       const kind = ({ track: 'song', album: 'album', show: 'podcast', episode: 'episode' } as const)[parts.at(-2) ?? ''] ?? null;
       const id = kind ? parts.at(-1) : null;
-      if (url.username || url.password || !kind || !id || !(spotify ? /^[A-Za-z0-9]{22}$/ : /^\d{1,12}$/).test(id)) throw new ResolutionError('INVALID_LINK');
+      if (url.username || url.password || !kind || !id || !(spotify ? SPOTIFY_ID : /^\d{1,12}$/).test(id)) throw new ResolutionError('INVALID_LINK');
       links.set(`${spotify ? 'spotify' : 'deezer'}:${kind}:${id}`, { kind, platform: spotify ? 'spotify' : 'deezer', id, country: '' });
     } else if (['tidal.com', 'www.tidal.com', 'listen.tidal.com'].includes(url.hostname)) {
       // tidal.com/track/1, tidal.com/browse/album/2, listen.tidal.com/album/2/track/1, share links end in /u
@@ -237,7 +237,7 @@ function findCandidates(target: Platform, source: Track, country: string, curren
         .flatMap(track => appleCandidate(track.trackViewUrl, track.trackName, track.collectionName, track.trackTimeMillis, https(track.artworkUrl100)));
     } else if (target === 'youtubeMusic') {
       candidates = (await search(query, signal))
-        .filter(track => /^[A-Za-z0-9_-]{11}$/.test(track.id) && matches(track.title, track.artists, track.durationSeconds))
+        .filter(track => YOUTUBE_VIDEO_ID.test(track.id) && matches(track.title, track.artists, track.durationSeconds))
         .map(track => ({ title: track.title, url: `https://music.youtube.com/watch?v=${track.id}`, ...(track.album === undefined ? {} : { album: track.album }), ...(track.durationSeconds === undefined ? {} : { durationSeconds: track.durationSeconds }), artworkUrl: https(track.artworkUrl) }));
     } else if (target === 'deezer') {
       candidates = parsed(deezerTrack, deezerData(await get('https://api.deezer.com/search', { q: query, limit: '25' })))

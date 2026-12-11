@@ -2,7 +2,8 @@ import { type Database, sessions, users } from '@app/db';
 import { and, eq, gt } from 'drizzle-orm';
 import type { Context } from 'hono';
 
-const DAY = 24 * 60 * 60 * 1000;
+export const MINUTE = 60 * 1000;
+export const DAY = 24 * 60 * MINUTE;
 // Sessions in use slide on, only a year without opening the app logs out
 const SESSION_DAYS = 365;
 
@@ -16,7 +17,7 @@ export const sessionExpiry = () => new Date(Date.now() + SESSION_DAYS * DAY);
 // Codes sent by mail or SMS: six digits, valid for 15 minutes, CODE_ATTEMPTS guesses
 export const CODE_ATTEMPTS = 5;
 export const sixDigitCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
-export const codeExpiry = () => new Date(Date.now() + 15 * 60 * 1000);
+export const codeExpiry = () => new Date(Date.now() + 15 * MINUTE);
 
 export const userColumns = { id: users.id, email: users.email, name: users.name, platform: users.platform, phoneKey: users.phoneKey };
 
@@ -43,7 +44,8 @@ export async function currentUser(db: Database, c: Context) {
   if (row.expiresAt.getTime() - Date.now() < (SESSION_DAYS - 1) * DAY) {
     await db.update(sessions).set({ expiresAt: sessionExpiry() }).where(eq(sessions.id, row.sessionId));
   }
-  return { id: row.id, email: row.email, name: row.name, platform: row.platform, phoneKey: row.phoneKey, sessionId: row.sessionId };
+  const { expiresAt: _, ...user } = row;
+  return user;
 }
 
 const envList = (name: string) => (process.env[name] ?? '').split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean);
