@@ -87,12 +87,14 @@ export interface Song {
 // Friends live on the device, and with an account in it too. An invite link carries a name and a service,
 // from someone with an account also their profile id, which keeps the friend's service up to date.
 export interface Friend { name: string; platform: Platform; id?: string }
+// Longest name of a person: profile, friend, group and the sender a link names
+export const NAME_MAX = 40;
 export const inviteSlugs: Record<Platform, string> = { appleMusic: 'apple', youtubeMusic: 'youtube', spotify: 'spotify', deezer: 'deezer', tidal: 'tidal', amazonMusic: 'amazon' };
 
 // Who a link names: an invite (/f/<service>?name=…) or the sender of a share page (?from=…&service=…).
 // The name is capped like the fields that save one.
 export function linkedFriend(name: string | null, slug: string | null | undefined): Friend | null {
-  const trimmed = (name ?? '').trim().slice(0, 40);
+  const trimmed = (name ?? '').trim().slice(0, NAME_MAX);
   const platform = platformSchema.options.find(platform => inviteSlugs[platform] === slug);
   return trimmed && platform ? { name: trimmed, platform } : null;
 }
@@ -176,10 +178,10 @@ export type PleasanceApp = z.infer<typeof pleasanceAppsSchema>['apps'][number];
 export const emailSchema = z.email('invalidEmail').max(255).toLowerCase();
 export const loginCodeSchema = z.object({ email: emailSchema, altcha: z.string().max(10_000) });
 export const verifyCodeSchema = z.object({ email: emailSchema, code: z.string().regex(/^\d{6}$/, 'codeWrong') });
-export const profileSchema = z.object({ name: z.string().trim().min(1).max(40), platform: platformSchema });
+export const profileSchema = z.object({ name: z.string().trim().min(1).max(NAME_MAX), platform: platformSchema });
 export type Profile = z.infer<typeof profileSchema>;
 export const profileUpdateSchema = profileSchema.partial();
-const friendName = z.string().trim().min(1).max(40);
+const friendName = z.string().trim().min(1).max(NAME_MAX);
 export const socialSchema = z.object({
   friends: z.array(z.object({ name: friendName, platform: platformSchema, id: z.uuid().exactOptional() })).max(500),
   groups: z.array(z.object({ name: friendName, members: z.array(friendName).max(500) })).max(200),

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import { inviteSlugs, platformSchema, platforms, type Platform } from '@app/shared';
+  import { inviteSlugs, NAME_MAX, platformSchema, platforms, type Platform } from '@app/shared';
   import { addFriend, loadFriends, shareInvite, social } from '#lib/friends.svelte.ts';
   import { t } from '#lib/i18n.ts';
   import { toastError } from '#lib/toast.svelte.ts';
@@ -25,7 +25,7 @@
 
   async function answer(mine: Platform) {
     if (!myName.trim()) { toastError(t().nameFirst); return; }
-    await shareInvite(page.url.origin, { name: myName.trim().slice(0, 40), platform: mine }, t().inviteCopiedTo(name));
+    await shareInvite(page.url.origin, { name: myName.trim().slice(0, NAME_MAX), platform: mine }, t().inviteCopiedTo(name));
   }
 </script>
 
@@ -43,7 +43,7 @@
 <div class="answer">
   <h3>{t().andYou}</h3>
   <p>{t().sendBack(name)}</p>
-  <input bind:value={myName} maxlength="40" placeholder={t().yourName} autocomplete="given-name" />
+  <input bind:value={myName} maxlength={NAME_MAX} placeholder={t().yourName} autocomplete="given-name" />
   <div class="services">
     {#each platformSchema.options as mine}
       <button onclick={() => answer(mine)}><Logo platform={mine} size={22} />{platforms[mine]}</button>

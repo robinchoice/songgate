@@ -48,8 +48,9 @@ export function deezerFound(body: unknown) {
   if (z.object({ error: z.unknown() }).safeParse(body).data?.error) throw new ResolutionError('SOURCE_UNAVAILABLE');
   return body;
 }
+const APP_USER_AGENT = 'Songgate/0.3';
 // Pages that answer only browsers
-export const BROWSER_USER_AGENT = 'Mozilla/5.0 (compatible; Songgate/0.3)';
+export const BROWSER_USER_AGENT = `Mozilla/5.0 (compatible; ${APP_USER_AGENT})`;
 export const https = (url?: string | null) => url?.startsWith('https://') ? url : null;
 // Apple's artwork URLs name their size, the iTunes API hands out 100×100
 export const appleArtwork600 = (url?: string | null) => url?.replace('/100x100bb.', '/600x600bb.');
@@ -72,7 +73,7 @@ export function pageMeta(html: string, name: string) {
 export function session(requestSignal: AbortSignal | undefined, fetcher: Fetch) {
   const controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000), ...(requestSignal ? [requestSignal] : [])]);
-  const request = async (origin: string, params: Record<string, string> | [string, string][], headers: Record<string, string> = { 'user-agent': 'Songgate/0.3' }) => {
+  const request = async (origin: string, params: Record<string, string> | [string, string][], headers: Record<string, string> = { 'user-agent': APP_USER_AGENT }) => {
     const url = new URL(origin);
     url.search = new URLSearchParams(params).toString();
     const response = await fetcher(url, { signal, redirect: 'error', headers });

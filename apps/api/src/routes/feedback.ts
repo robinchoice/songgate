@@ -1,13 +1,14 @@
 import { type Database, feedback } from '@app/db';
 import { type FeedbackContext, feedbackSchema } from '@app/shared';
 import { Hono } from 'hono';
+import { MINUTE } from '../lib/auth';
 import { t } from '../lib/i18n';
 import { sendMail } from '../lib/mail';
 import { clientIp, rateLimit } from '../lib/rate-limit';
 import { captureException } from '../monitoring';
 
 // No login, so the limit is per address
-const reportsPerIp = rateLimit('feedback-per-ip', 10, 60 * 60 * 1000);
+const reportsPerIp = rateLimit('feedback-per-ip', 10, 60 * MINUTE);
 
 function imageType(bytes: Buffer) {
   if (bytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))) return 'png';

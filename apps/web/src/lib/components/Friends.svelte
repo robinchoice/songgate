@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { renderSVG } from 'uqr';
-  import { platformSchema, platforms, type Friend, type Platform } from '@app/shared';
+  import { NAME_MAX, platformSchema, platforms, type Friend, type Platform } from '@app/shared';
   import { addFriend, addGroup, inviteUrl, loadFriends, removeFriend, removeGroup, shareInvite, social, updateFriend } from '#lib/friends.svelte.ts';
   import { t } from '#lib/i18n.ts';
   import Avatar from './Avatar.svelte';
@@ -15,7 +15,7 @@
   let editing = $state('');
   onMount(loadFriends);
   // Face to face the invite is scanned instead of sent
-  const qr = $derived(panel === 'invite' && name.trim() ? renderSVG(inviteUrl(location.origin, { name: name.trim().slice(0, 40), platform }), { border: 2 }) : '');
+  const qr = $derived(panel === 'invite' && name.trim() ? renderSVG(inviteUrl(location.origin, { name: name.trim().slice(0, NAME_MAX), platform }), { border: 2 }) : '');
 
   function pick(names: string[]) {
     selected = names;
@@ -28,7 +28,7 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    const value = name.trim().slice(0, 40);
+    const value = name.trim().slice(0, NAME_MAX);
     if (!value) return;
     if (panel === 'add') { addFriend({ name: value, platform }); pick([...selected.filter(other => other !== value), value]); }
     if (panel === 'group') addGroup(value, selected);
@@ -91,7 +91,7 @@
   {#if panel === 'add' || panel === 'group' || panel === 'invite' || editing}
     <form class="panel" onsubmit={submit}>
       <p>{panel === 'edit' ? t().editFriend(editing) : panel === 'add' ? t().addFriendHint : panel === 'group' ? t().groupOf(selected.join(', ')) : t().inviteHint}</p>
-      <input bind:value={name} maxlength="40" placeholder={panel === 'group' ? t().groupName : panel === 'invite' ? t().yourName : t().name} required />
+      <input bind:value={name} maxlength={NAME_MAX} placeholder={panel === 'group' ? t().groupName : panel === 'invite' ? t().yourName : t().name} required />
       {#if panel !== 'group'}<select bind:value={platform}>{#each platformSchema.options as key}<option value={key}>{platforms[key]}</option>{/each}</select>{/if}
       <button type="submit" class="button primary">{panel === 'invite' ? t().shareInvite : t().save}</button>
       {#if qr}<figure class="qr"><span role="img" aria-label={t().inviteQr}>{@html qr}</span><figcaption>{t().scanHint}</figcaption></figure>{/if}

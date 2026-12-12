@@ -3,7 +3,7 @@ import { createChallenge, randomInt, verifySolution } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { generateToken } from './auth';
+import { generateToken, MINUTE } from './auth';
 import { rateLimit } from './rate-limit';
 
 // Proof of work before login mails, the same as in starter (README, „ALTCHA“).
@@ -12,7 +12,7 @@ const ALGORITHM = 'PBKDF2/SHA-256';
 const COST = 100;
 const MIN_COUNTER = 1_500;
 const MAX_COUNTER = 3_000;
-const LIFETIME = 10 * 60 * 1000;
+const LIFETIME = 10 * MINUTE;
 
 // Each solution counts once. The window outlasts the challenge, after that it has expired.
 const usedPayloads = rateLimit('altcha-used', 1, LIFETIME);

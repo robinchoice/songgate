@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import * as monitoring from './monitoring';
 import { friendsMessage } from '@app/shared';
 import { resolve, resolveAll, searchUrl, sharePath, musicSource, type MusicSearch } from './lib/music';
-import type { Fetch, MusicLink } from './lib/providers';
+import { SPOTIFY_ID, YOUTUBE_VIDEO_ID, type Fetch, type MusicLink } from './lib/providers';
 import { youtubePodcasts } from './lib/podcasts';
 
 const diagnostics = spyOn(monitoring, 'captureMessage').mockImplementation(() => 'test');
@@ -392,12 +392,12 @@ describe('Own share links', () => {
     const plain = (platform: 'spotify' | 'deezer', kinds: MusicLink['kind'][], ids: fc.Arbitrary<string>) =>
       fc.record({ kind: fc.constantFrom(...kinds), platform: fc.constant(platform), id: ids, country: fc.constant('') });
     const link: fc.Arbitrary<MusicLink> = fc.oneof(
-      fc.record({ kind: fc.constant('song'), platform: fc.constant('youtubeMusic'), id: id(/^[A-Za-z0-9_-]{11}$/), country: fc.constant('') }),
+      fc.record({ kind: fc.constant('song'), platform: fc.constant('youtubeMusic'), id: id(YOUTUBE_VIDEO_ID), country: fc.constant('') }),
       fc.record({ kind: fc.constant('album'), platform: fc.constant('youtubeMusic'), id: id(/^(?:OLAK5uy_|MPREb_)[A-Za-z0-9_-]{8,40}$/), country: fc.constant('') }),
       fc.record({ kind: fc.constant('podcast'), platform: fc.constant('youtubeMusic'), id: id(/^PL[A-Za-z0-9_-]{10,60}$/), country: fc.constant('') }),
       fc.record({ kind: fc.constantFrom('song', 'album', 'podcast'), platform: fc.constant('appleMusic'), id: number, country }),
       fc.record({ kind: fc.constant('episode'), platform: fc.constant('appleMusic'), id: id(/^\d{1,15}$/), country, show: number }),
-      plain('spotify', ['song', 'album', 'podcast', 'episode'], id(/^[A-Za-z0-9]{22}$/)),
+      plain('spotify', ['song', 'album', 'podcast', 'episode'], id(SPOTIFY_ID)),
       plain('deezer', ['song', 'album', 'podcast', 'episode'], number),
       fc.record({ kind: fc.constantFrom('song', 'album'), platform: fc.constant('tidal'), id: number, country: fc.constant('') }),
     );
