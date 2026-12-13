@@ -1,4 +1,4 @@
-import type { FeedbackContext, Social } from '@app/shared';
+import { type FeedbackContext, NAME_MAX, type Social } from '@app/shared';
 import { sql } from 'drizzle-orm';
 import { check, customType, index, integer, jsonb, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
@@ -39,7 +39,7 @@ export const users = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     // Stored lowercase, see emailSchema in @app/shared
     email: varchar('email', { length: 255 }).notNull().unique(),
-    name: varchar('name', { length: 40 }),
+    name: varchar('name', { length: NAME_MAX }),
     platform: varchar('platform', { length: 20 }),
     // Set once the number is confirmed by SMS: the OPRF key of the number
     // (apps/api/src/lib/oprf.ts), never the number. Makes the account discoverable.
