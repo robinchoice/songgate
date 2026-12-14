@@ -83,16 +83,22 @@ export const phoneCodes = pgTable(
   (table) => [index('phone_codes_user').on(table.userId), check('phone_codes_attempts', sql`${table.attempts} >= 0`)],
 );
 
-// Only token hashes are stored, so a leaked database holds no usable sessions
-export const sessions = pgTable('sessions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
-    .references(() => users.id, { onDelete: 'cascade' })
-    .notNull(),
-  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
-  expiresAt: timestamp('expires_at').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+// Only token hashes are stored, so a leaked database holds no usable sessions.
+// The indexes keep the sweep of expired sessions and the cascade of a deleted
+// account from reading every session.
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('sessions_user').on(table.userId), index('sessions_expires').on(table.expiresAt)],
+);
 
 // The saved friends and groups of an account as one document. Every save
 // raises the revision; a client that saw an older one gets a conflict.

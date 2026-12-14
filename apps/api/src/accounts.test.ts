@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, spyOn, test } from 'bun:test';
 import { createDb, loginCodes, migrateDb, sessions, socials, users } from '@app/db';
 import { solveChallenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { createApp } from './app';
 import { challengeSchema } from './lib/altcha';
@@ -182,6 +182,17 @@ test('deleting the account removes profile, sessions and contacts at once', asyn
   expect(await db.select().from(socials).where(eq(socials.userId, user.id))).toEqual([]);
   expect((await call(`/profiles/${user.id}`)).status).toBe(404);
   expect((await call('/me', { token })).status).toBe(401);
+});
+
+// Sessions grow with the accounts: the sweep in /auth/code and the cascade of a
+// deleted account must find their rows by index, not by reading every session
+test('regression: expired sessions and the sessions of an account are found by index', async () => {
+  const plans = await db.transaction(async tx => {
+    await tx.execute(sql`set local enable_seqscan = off`);
+    const plan = async (query: ReturnType<typeof sql>) => JSON.stringify(await tx.execute(sql`explain ${query}`));
+    return [await plan(sql`delete from sessions where expires_at < now()`), await plan(sql`select id from sessions where user_id = '00000000-0000-4000-8000-000000000000'`)];
+  });
+  for (const plan of plans) expect(plan).not.toContain('Seq Scan');
 });
 
 test('the email never shows in a profile', async () => {
