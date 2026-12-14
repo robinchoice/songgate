@@ -70,9 +70,9 @@ export function pageMeta(html: string, name: string) {
     .replace(/&(amp|quot|lt|gt|#x27|#39);/g, (_, entity: string) => ({ amp: '&', quot: '"', lt: '<', gt: '>', '#x27': "'", '#39': "'" })[entity]!);
 }
 
-export function session(requestSignal: AbortSignal | undefined, fetcher: Fetch) {
+export function session(requestSignal: AbortSignal | undefined, fetcher: Fetch, timeoutMs = 20_000) {
   const controller = new AbortController();
-  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000), ...(requestSignal ? [requestSignal] : [])]);
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs), ...(requestSignal ? [requestSignal] : [])]);
   const request = async (origin: string, params: Record<string, string> | [string, string][], headers: Record<string, string> = { 'user-agent': APP_USER_AGENT }) => {
     const url = new URL(origin);
     url.search = new URLSearchParams(params).toString();
@@ -101,6 +101,20 @@ export async function providerCall<T>(provider: Platform, signal: AbortSignal, c
     }
     throw error;
   }
+}
+
+// Like providerCall for reading a playlist: an answer in a format we do not know is reported as such
+// (a page or API of the service has changed) and ends as PLAYLIST_UNREADABLE
+export function playlistCall<T>(provider: Platform, signal: AbortSignal, call: () => Promise<T>): Promise<T> {
+  return providerCall(provider, signal, async () => {
+    try {
+      return await call();
+    } catch (error) {
+      if (!(error instanceof z.ZodError || error instanceof SyntaxError)) throw error;
+      if (!signal.aborted) captureMessage('Playlist read failure', { level: 'warning', tags: { provider } });
+      throw new ResolutionError('PLAYLIST_UNREADABLE');
+    }
+  });
 }
 
 // App tokens from the client credentials flow (TIDAL, Spotify), kept until a minute before they expire

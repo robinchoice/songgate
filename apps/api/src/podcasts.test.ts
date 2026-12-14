@@ -159,10 +159,10 @@ test('a YouTube video that is a podcast episode becomes one, other videos stay s
     .rejects.toMatchObject({ code: 'NO_MATCH' });
 });
 
-test('a YouTube playlist that is no podcast is not supported', async () => {
+test('a YouTube playlist that is no podcast is a playlist', async () => {
   const podcasts = youtube({ show: async () => { throw new ResolutionError('UNSUPPORTED_LINK'); } });
   await expect(resolve({ input: 'https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG', target: 'appleMusic', country: 'DE' }, { fetcher: services({}), search: noSongs, albums: noAlbums, podcasts }))
-    .rejects.toMatchObject({ code: 'UNSUPPORTED_LINK' });
+    .rejects.toMatchObject({ code: 'PLAYLIST' });
 });
 
 test('an Apple episode older than the lookup comes from its page, behind Apple redirect', async () => {

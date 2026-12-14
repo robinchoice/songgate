@@ -94,6 +94,13 @@ import UIKit
         guard let value = call.arguments as? String else { result(FlutterMethodNotImplemented); return }
         preferences.set(value, forKey: "locale")
         result(nil)
+      // The target service of the last playlist, nil until someone picks one
+      case "getPlaylistTarget":
+        result(preferences.string(forKey: "playlistTarget"))
+      case "setPlaylistTarget":
+        guard let value = call.arguments as? String else { result(FlutterMethodNotImplemented); return }
+        preferences.set(value, forKey: "playlistTarget")
+        result(nil)
       case "dismissShareSetup":
         preferences.set(true, forKey: "shareSetupSeen")
         result(nil)

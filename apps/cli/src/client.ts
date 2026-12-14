@@ -3,7 +3,18 @@ import { EXIT, Failure } from './command';
 import type { Locale, Messages } from '@app/shared';
 
 // A missing match brings the search on the target service along
-const errorSchema = z.object({ error: z.string(), searchUrl: z.string().optional() });
+const errorSchema = z.object({ error: z.string(), code: z.string().optional(), searchUrl: z.string().optional() });
+
+// A failure the API answered, with what callers react to: its code and how long to wait
+export class ApiFailure extends Failure {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+    readonly retryAfter: number | undefined,
+  ) {
+    super(message, EXIT.error);
+  }
+}
 
 // The same HTTP API as web and app, without login: the converter is public
 export function createClient(url: string, locale: Locale, m: Messages) {
@@ -21,7 +32,9 @@ export function createClient(url: string, locale: Locale, m: Messages) {
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
       const error = errorSchema.safeParse(json).data;
-      throw new Failure(error ? [error.error, error.searchUrl].filter(Boolean).join('\n') : m.cliBadAnswer, EXIT.error);
+      const seconds = Number(res.headers.get('retry-after'));
+      if (!error) throw new Failure(m.cliBadAnswer, EXIT.error);
+      throw new ApiFailure([error.error, error.searchUrl].filter(Boolean).join('\n'), error.code, res.status === 429 && Number.isFinite(seconds) ? seconds : undefined);
     }
     const parsed = schema.safeParse(json);
     if (!parsed.success) throw new Failure(m.cliBadAnswer, EXIT.error);

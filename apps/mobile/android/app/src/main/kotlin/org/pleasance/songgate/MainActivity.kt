@@ -52,6 +52,11 @@ class MainActivity : FlutterActivity() {
                     preferences.edit().putString("locale", call.arguments as String).apply()
                     result.success(null)
                 }
+                "getPlaylistTarget" -> result.success(preferences.getString("playlistTarget", null))
+                "setPlaylistTarget" -> {
+                    preferences.edit().putString("playlistTarget", call.arguments as String).apply()
+                    result.success(null)
+                }
                 "setPreferences" -> {
                     preferences.edit().putString("target", call.argument<String>("target")).apply()
                     result.success(null)

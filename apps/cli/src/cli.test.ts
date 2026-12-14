@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { type Conversion, type ConversionInput, messages, type Song } from '@app/shared';
+import { type Conversion, type ConversionInput, messages, type Playlist, type Song } from '@app/shared';
 import { createApp } from '../../api/src/app';
 import { ResolutionError } from '../../api/src/lib/providers';
 import { run } from './cli';
@@ -49,11 +49,21 @@ const conversion: Conversion = {
   candidates: [{ title: 'Savior', url: 'https://open.spotify.com/track/0O8RjwNco465s5o9Ix9IYj', artworkUrl: null, album: 'Californication' }],
 };
 
+const track = (n: number) => ({ title: `Song ${n}`, artist: `Artist ${n}`, url: `https://open.spotify.com/track/s${n}`, artworkUrl: null });
+const playlist: Playlist = {
+  source: { platform: 'spotify', id: 'pl1', country: 'DE', url: 'https://open.spotify.com/playlist/pl1', title: 'All Out 90s', owner: 'Spotify', artworkUrl: null, total: 60 },
+  tracks: Array.from({ length: 30 }, (_, i) => track(i + 1)),
+  truncated: true,
+};
+
 // The CLI runs in-process against the real API on a free port, the music services are faked
 const converted: ConversionInput[] = [];
 const looked: { input: string; country: string }[] = [];
+const batches: { target: string; count: number }[] = [];
 let server: ReturnType<typeof Bun.serve>;
+let proxy: ReturnType<typeof Bun.serve>;
 let url = '';
+let limitOnce = false;
 
 beforeAll(() => {
   const app = createApp({
@@ -62,15 +72,37 @@ beforeAll(() => {
       if (input.input.includes('unknown')) throw new ResolutionError('NO_MATCH', 'https://open.spotify.com/search/unknown');
       return conversion;
     },
+    readPlaylist: async ({ input }) => {
+      if (input.includes('private')) throw new ResolutionError('SOURCE_UNAVAILABLE');
+      return playlist;
+    },
+    matchTracks: async ({ target, tracks }) => {
+      batches.push({ target, count: tracks.length });
+      return tracks.map((_, i) => (i % 2 === 0 ? { found: true, url: target === 'youtubeMusic' ? `https://music.youtube.com/watch?v=vid${batches.length}x${i}` : `https://example.com/${target}/${i}` } : null));
+    },
     resolveAll: async (input) => {
       looked.push(input);
       return input.input.includes('/album/') ? album : input.input.includes('/show/') ? podcast : song;
     },
   });
   server = Bun.serve({ port: 0, fetch: app.fetch });
+  // Answers the first match request with a rate limit when limitOnce is set
+  proxy = Bun.serve({
+    port: 0,
+    fetch: (req) => {
+      if (limitOnce && new URL(req.url).pathname === '/api/v1/playlist/match') {
+        limitOnce = false;
+        return Response.json({ error: 'slow down', code: 'RATE_LIMITED' }, { status: 429, headers: { 'retry-after': '0' } });
+      }
+      return fetch(new URL(new URL(req.url).pathname + new URL(req.url).search, server.url), req);
+    },
+  });
   url = server.url.origin;
 });
-afterAll(() => server.stop(true));
+afterAll(() => {
+  server.stop(true);
+  proxy.stop(true);
+});
 
 const de = messages.de;
 
@@ -159,4 +191,72 @@ test('help lists the commands in the language of LANG or --lang', async () => {
   expect(english.out).toContain(messages.en.cliConvertHelp);
   const json = await cli(['--help', '--json', '--lang', 'en']);
   expect(json.json()).toMatchObject({ commands: expect.arrayContaining([{ usage: 'convert <link>|-', text: messages.en.cliConvertHelp }]), exitCodes: EXIT });
+});
+
+test('playlist matches every song on the target in batches of 25 and marks search-only results', async () => {
+  batches.length = 0;
+  const text = await cli(['playlist', 'https://open.spotify.com/playlist/pl1', '--to', 'deezer']);
+  expect(text.code).toBe(EXIT.ok);
+  expect(batches).toEqual([{ target: 'deezer', count: 25 }, { target: 'deezer', count: 5 }]);
+  const lines = text.out.split('\n');
+  expect(lines[0]).toBe('All Out 90s');
+  expect(text.out).toContain(de.spotifyTruncated(30, 60));
+  expect(text.out).toContain('1. Song 1 – Artist 1  https://example.com/deezer/0');
+  expect(text.out).toMatch(new RegExp(`2\\. Song 2 – Artist 2  https://www\\.deezer\\.com/search/\\S+  \\(${de.cliSearchOnly}\\)`));
+  expect(text.out).not.toContain('watch_videos');
+});
+
+test('playlist --json prints one value, with the YouTube play lists for --to youtube', async () => {
+  const result = await cli(['playlist', '-', '--to', 'youtube', '--json'], { stdin: 'https://open.spotify.com/playlist/pl1\n' });
+  expect(result.code).toBe(EXIT.ok);
+  const data = result.json();
+  expect(data).toMatchObject({ playlist: { source: { title: 'All Out 90s' } }, target: 'youtubeMusic' });
+  expect(data.results).toHaveLength(30);
+  expect(data.youtubePlaylists).toHaveLength(1);
+  expect(data.youtubePlaylists[0]).toStartWith('https://www.youtube.com/watch_videos?video_ids=vid');
+  expect(data.youtubePlaylists[0].split(',')).toHaveLength(16);
+  const text = await cli(['playlist', 'https://open.spotify.com/playlist/pl1', '--to', 'youtube']);
+  expect(text.out).toContain('https://www.youtube.com/watch_videos?video_ids=');
+});
+
+test('regression: playlist waits out a rate limit with Retry-After, tells on stderr but not in JSON', async () => {
+  limitOnce = true;
+  const text = await cli(['playlist', 'https://open.spotify.com/playlist/pl1', '--to', 'deezer', '--url', proxy.url.origin]);
+  expect(text.code).toBe(EXIT.ok);
+  expect(text.err).toBe(de.waitingForLimit);
+  expect(text.out).toContain('1. Song 1');
+
+  limitOnce = true;
+  const json = await cli(['playlist', 'https://open.spotify.com/playlist/pl1', '--to', 'deezer', '--json', '--url', proxy.url.origin]);
+  expect(json.code).toBe(EXIT.ok);
+  expect(json.err).toBe('');
+  expect(json.json().results).toHaveLength(30);
+});
+
+test('playlist without --to ends with exit 2 and names the services; API errors end with exit 1', async () => {
+  const before = batches.length;
+  const missing = await cli(['playlist', 'https://open.spotify.com/playlist/pl1']);
+  expect(missing.code).toBe(EXIT.usage);
+  expect(missing.err).toContain(de.cliMissingTarget('songgate'));
+  expect(missing.err).toContain('apple|youtube|spotify|deezer|tidal|amazon');
+  for (const args of [['playlist'], ['playlist', 'x', '--to', 'napster'], ['playlist', 'x', '--to', 'deezer', '--country', 'FR']]) {
+    expect((await cli(args)).code).toBe(EXIT.usage);
+  }
+  const failed = await cli(['playlist', 'https://open.spotify.com/playlist/private', '--to', 'deezer', '--json']);
+  expect(failed.code).toBe(EXIT.error);
+  expect(failed.json()).toEqual({ error: expect.any(String) });
+  expect(batches.length).toBe(before);
+});
+
+test('regression: convert on a playlist link points to the playlist command', async () => {
+  const app = createApp({ resolveAll: async () => { throw new ResolutionError('PLAYLIST'); } });
+  const local = Bun.serve({ port: 0, fetch: app.fetch });
+  try {
+    const result = await cli(['convert', 'https://open.spotify.com/playlist/pl1', '--url', local.url.origin]);
+    expect(result.code).toBe(EXIT.error);
+    expect(result.err).toContain(de.failures.PLAYLIST);
+    expect(result.err).toContain(de.cliUsePlaylist('songgate'));
+  } finally {
+    local.stop(true);
+  }
 });

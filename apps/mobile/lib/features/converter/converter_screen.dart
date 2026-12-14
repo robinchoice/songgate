@@ -17,6 +17,7 @@ import '../feedback/feedback_sheet.dart';
 import '../friends/friends_bar.dart';
 import '../friends/friends_screen.dart';
 import '../friends/social.dart';
+import '../playlist/playlist_screen.dart';
 import '../support/support_screen.dart';
 import 'conversion.dart';
 import 'share_setup.dart';
@@ -41,6 +42,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   bool get _isIOS => !kIsWeb && isIOS;
   final _input = TextEditingController();
   Song? _song;
+  // A playlist link: the playlist screen takes over, see PlaylistScreen
+  String? _playlist;
   String? _error;
   bool _loading = false;
   int _requestId = 0;
@@ -139,6 +142,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     ++_requestId;
     setState(() {
       _song = null;
+      _playlist = null;
       _error = null;
       _loading = false;
     });
@@ -327,7 +331,13 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         _share(_message(song));
       }
     } on ApiException catch (error) {
-      if (mounted && id == _requestId) setState(() => _error = error.message);
+      if (!mounted || id != _requestId) return;
+      if (error.code == 'PLAYLIST') {
+        _shareWhenFound = false;
+        setState(() => _playlist = input);
+      } else {
+        setState(() => _error = error.message);
+      }
     } finally {
       if (mounted && id == _requestId) setState(() => _loading = false);
     }
@@ -415,6 +425,18 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     }
     if (_showSetup) {
       return ShareSetup(onDone: _dismissSetup, guideOnly: _guideOnly);
+    }
+    final playlist = _playlist;
+    if (playlist != null) {
+      return PlaylistScreen(
+        key: ValueKey(playlist),
+        input: playlist,
+        country: _country,
+        onClose: () {
+          _input.clear();
+          _reset();
+        },
+      );
     }
     final song = _song;
     return Scaffold(

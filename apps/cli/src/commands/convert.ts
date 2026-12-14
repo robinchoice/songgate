@@ -1,7 +1,18 @@
 import { countries, inviteSlugs, type Platform, platformSchema, serviceName, servicesFor } from '@app/shared';
 import { z } from 'zod';
+import { ApiFailure } from '../client';
 import { type Command, EXIT, Failure, str } from '../command';
 import { SLUG } from '../config';
+
+// A playlist link needs `playlist`, the API says so with the code PLAYLIST
+async function orPlaylistHint<T>(call: Promise<T>, hint: string): Promise<T> {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof ApiFailure && error.code === 'PLAYLIST') throw new Failure(`${error.message}\n${hint}`, EXIT.error);
+    throw error;
+  }
+}
 
 const kind = z.enum(['song', 'album', 'podcast', 'episode']);
 const songSchema = z.object({
@@ -20,7 +31,7 @@ const conversionSchema = z.object({
 });
 
 // --to takes the short names of the invite links: apple, youtube, spotify, deezer, tidal, amazon
-const targets = Object.fromEntries(Object.entries(inviteSlugs).map(([platform, slug]) => [slug, platform as Platform]));
+export const targets = Object.fromEntries(Object.entries(inviteSlugs).map(([platform, slug]) => [slug, platform as Platform]));
 
 // The core of Songgate: what the web shows for a shared link. Without --to like
 // the share page (GET /song), with --to like the converter in web and app (POST /convert).
@@ -43,7 +54,7 @@ export const convert: Command = {
     if (!input) throw new Failure(m.cliMissingLink(SLUG), EXIT.usage);
 
     if (target) {
-      const conversion = await api.post('/convert', conversionSchema, { input, target, country });
+      const conversion = await orPlaylistHint(api.post('/convert', conversionSchema, { input, target, country }), m.cliUsePlaylist(SLUG));
       const shareUrl = url + conversion.sharePath;
       return {
         data: { ...conversion, shareUrl },
@@ -55,7 +66,7 @@ export const convert: Command = {
       };
     }
 
-    const song = await api.get(`/song?${new URLSearchParams({ input, country })}`, songSchema);
+    const song = await orPlaylistHint(api.get(`/song?${new URLSearchParams({ input, country })}`, songSchema), m.cliUsePlaylist(SLUG));
     const shareUrl = url + song.sharePath;
     const services = servicesFor(song.source.kind);
     const names = services.map((platform) => serviceName(platform, song.source.kind));

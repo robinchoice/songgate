@@ -138,6 +138,21 @@ abstract class Messages {
   String get others;
   String get sharedWith;
 
+  // Playlists, the same texts as packages/shared
+  String get open;
+  String playlistMeta(String? owner, String service, int count);
+  String spotifyTruncated(int shown, int total);
+  String get targetService;
+  String foundOn(int found, int count, String service);
+  String openCount(int count);
+  String get sharePlaylist;
+  String get copyList;
+  String get listCopied;
+  String get playOnYouTube;
+  String playPart(int part, int from, int to);
+  String get waitingForLimit;
+  String get readingPlaylist;
+
   // Account
   String get accountCardTitle;
   String get accountCardText;
@@ -489,6 +504,37 @@ class De extends Messages {
   String get others => 'Andere';
   @override
   String get sharedWith => 'Geteilt mit';
+
+  @override
+  String get open => 'Öffnen';
+  @override
+  String playlistMeta(String? owner, String service, int count) =>
+      '${owner == null ? '' : '$owner · '}Playlist aus $service · $count ${count == 1 ? 'Song' : 'Songs'}';
+  @override
+  String spotifyTruncated(int shown, int total) =>
+      'Spotify liefert öffentlich nur die ersten $shown von $total Songs.';
+  @override
+  String get targetService => 'Zieldienst';
+  @override
+  String foundOn(int found, int count, String service) =>
+      '$found von $count auf $service gefunden';
+  @override
+  String openCount(int count) => '$count offen';
+  @override
+  String get sharePlaylist => 'Playlist teilen';
+  @override
+  String get copyList => 'Liste kopieren';
+  @override
+  String get listCopied => 'Liste kopiert.';
+  @override
+  String get playOnYouTube => 'Auf YouTube abspielen';
+  @override
+  String playPart(int part, int from, int to) =>
+      'Abspielen, Teil $part ($from–$to)';
+  @override
+  String get waitingForLimit => 'Kurze Pause, die Dienste bremsen …';
+  @override
+  String get readingPlaylist => 'Playlist wird gelesen …';
 
   @override
   String get accountCardTitle => 'Kontakte auf allen Geräten';
@@ -925,6 +971,37 @@ class En extends Messages {
   String get others => 'Others';
   @override
   String get sharedWith => 'Shared with';
+
+  @override
+  String get open => 'Open';
+  @override
+  String playlistMeta(String? owner, String service, int count) =>
+      '${owner == null ? '' : '$owner · '}Playlist from $service · $count ${count == 1 ? 'song' : 'songs'}';
+  @override
+  String spotifyTruncated(int shown, int total) =>
+      'Spotify publicly provides only the first $shown of $total songs.';
+  @override
+  String get targetService => 'Target service';
+  @override
+  String foundOn(int found, int count, String service) =>
+      '$found of $count found on $service';
+  @override
+  String openCount(int count) => '$count open';
+  @override
+  String get sharePlaylist => 'Share playlist';
+  @override
+  String get copyList => 'Copy list';
+  @override
+  String get listCopied => 'List copied.';
+  @override
+  String get playOnYouTube => 'Play on YouTube';
+  @override
+  String playPart(int part, int from, int to) => 'Play, part $part ($from–$to)';
+  @override
+  String get waitingForLimit =>
+      'Short break, the services are slowing us down …';
+  @override
+  String get readingPlaylist => 'Reading the playlist …';
 
   @override
   String get accountCardTitle => 'Contacts on all your devices';

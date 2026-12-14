@@ -1,6 +1,7 @@
-import { isPodcast, platformSchema, type Conversion, type ConversionInput, type Kind, type Platform, type PodcastApp, type Song, sourceLink } from '@app/shared';
+import { isPodcast, platformSchema, type Conversion, type ConversionInput, type Kind, type Platform, type Playlist, type PlaylistMatch, type PlaylistTrack, type PodcastApp, type Song, sourceLink } from '@app/shared';
 import { z } from 'zod';
 import { findAlbums, loadAlbum, youtubeAlbums, type YouTubeAlbums } from './albums';
+import { loadPlaylist, youtubePlaylists, type YouTubePlaylists } from './playlists';
 import { findPodcasts, loadPodcast, podcastApps, youtubePodcasts, type AppleShow, type Podcast, type YouTubePodcasts } from './podcasts';
 import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, parsed, providerCall, recording, ResolutionError, session, pageMeta, SPOTIFY_ID, topCandidates, youtube, YOUTUBE_VIDEO_ID, type Fetch, type MusicLink, type Session } from './providers';
 import { spotifyCandidates } from './spotify';
@@ -34,6 +35,7 @@ function youtubeVideoId(url: URL) {
   return id;
 }
 
+// A playlist: Spotify, Deezer and TIDAL /playlist/, Apple Music pl.<id>, YouTube Music PL… (unless a podcast) and RDCLAK5uy_… lists.
 // A song or an album: Apple albums without ?i=, Spotify, Deezer and TIDAL /album/, YouTube Music album playlists and pages.
 // A podcast or an episode: Apple Podcasts, Spotify and Deezer /show/ and /episode/, YouTube Music podcast playlists and pages.
 // Songgate's own share links count only without another link, as in a message that names one service plus the share page.
@@ -52,9 +54,11 @@ export function musicSource(input: string): MusicLink {
       const parts = url.pathname.split('/').filter(Boolean);
       const song = parts[1] === 'album' ? url.searchParams.get('i') : parts[1] === 'song' ? parts.at(-1) : null;
       const album = parts[1] === 'album' && !url.searchParams.has('i') ? parts.at(-1) : null;
-      const id = song ?? album;
-      if (url.username || url.password || !/^[a-z]{2}$/i.test(parts[0] ?? '') || !id || !/^\d{1,12}$/.test(id)) throw new ResolutionError('INVALID_LINK');
-      links.set(`apple:${id}`, { kind: song ? 'song' : 'album', platform: 'appleMusic', id, country: parts[0]!.toUpperCase() });
+      // music.apple.com/de/playlist/<slug>/pl.<id>, the slug may be missing; user-shared ones are pl.u-<id>
+      const playlist = parts[1] === 'playlist' ? parts.at(-1) : null;
+      const id = playlist ?? song ?? album;
+      if (url.username || url.password || !/^[a-z]{2}$/i.test(parts[0] ?? '') || !id || !(playlist ? /^pl\.[A-Za-z0-9-]{8,60}$/ : /^\d{1,12}$/).test(id)) throw new ResolutionError('INVALID_LINK');
+      links.set(`apple:${id}`, { kind: playlist ? 'playlist' : song ? 'song' : 'album', platform: 'appleMusic', id, country: parts[0]!.toUpperCase() });
     } else if (['podcasts.apple.com', 'itunes.apple.com'].includes(url.hostname)) {
       // podcasts.apple.com/de/podcast/the-daily/id1200361736, an episode adds ?i=1000799791974; the storefront may be missing
       const parts = url.pathname.split('/').filter(Boolean);
@@ -70,10 +74,14 @@ export function musicSource(input: string): MusicLink {
         // A video may still turn out to be a podcast episode, see lookup
         const id = youtubeVideoId(url);
         links.set(`youtube:${id}`, { kind: 'song', platform: 'youtubeMusic', id, country: '' });
-      } else if (/^(?:MPSP)?PL[A-Za-z0-9_-]{10,60}$/.test(album)) {
-        // Podcasts are playlists; whether this one is a podcast, only YouTube Music knows
-        const id = album.replace(/^MPSP/, '');
+      } else if (/^(?:MPSP|VL)?PL[A-Za-z0-9_-]{10,60}$/.test(album)) {
+        // Podcasts are playlists; whether this one is a podcast, only YouTube Music knows. If not, it is a playlist.
+        const id = album.replace(/^(?:MPSP|VL)/, '');
         links.set(`youtube:${id}`, { kind: 'podcast', platform: 'youtubeMusic', id, country: '' });
+      } else if (/^(?:VL)?RDCLAK5uy_[A-Za-z0-9_-]{8,60}$/.test(album)) {
+        // YouTube Music's own playlists
+        const id = album.replace(/^VL/, '');
+        links.set(`youtube:${id}`, { kind: 'playlist', platform: 'youtubeMusic', id, country: '' });
       } else {
         if (!/^(?:OLAK5uy_|MPREb_)[A-Za-z0-9_-]{8,40}$/.test(album)) throw new ResolutionError('INVALID_LINK');
         links.set(`youtube:${album}`, { kind: 'album', platform: 'youtubeMusic', id: album, country: '' });
@@ -81,18 +89,20 @@ export function musicSource(input: string): MusicLink {
     } else if (url.hostname === 'open.spotify.com' || ['www.deezer.com', 'deezer.com'].includes(url.hostname)) {
       const spotify = url.hostname === 'open.spotify.com';
       const parts = url.pathname.split('/').filter(Boolean);
-      const kind = ({ track: 'song', album: 'album', show: 'podcast', episode: 'episode' } as const)[parts.at(-2) ?? ''] ?? null;
+      const kind = ({ track: 'song', album: 'album', playlist: 'playlist', show: 'podcast', episode: 'episode' } as const)[parts.at(-2) ?? ''] ?? null;
       const id = kind ? parts.at(-1) : null;
       if (url.username || url.password || !kind || !id || !(spotify ? SPOTIFY_ID : /^\d{1,12}$/).test(id)) throw new ResolutionError('INVALID_LINK');
       links.set(`${spotify ? 'spotify' : 'deezer'}:${kind}:${id}`, { kind, platform: spotify ? 'spotify' : 'deezer', id, country: '' });
     } else if (['tidal.com', 'www.tidal.com', 'listen.tidal.com'].includes(url.hostname)) {
       // tidal.com/track/1, tidal.com/browse/album/2, listen.tidal.com/album/2/track/1, share links end in /u
       const parts = url.pathname.split('/').filter(Boolean);
+      // Playlists have UUIDs: tidal.com/browse/playlist/<uuid>
       const track = parts.lastIndexOf('track');
       const at = track >= 0 ? track : parts.lastIndexOf('album');
-      const kind = parts[at] === 'track' ? 'song' : 'album';
-      const id = at >= 0 ? parts[at + 1] : undefined;
-      if (url.username || url.password || !id || !/^\d{1,12}$/.test(id)) throw new ResolutionError('INVALID_LINK');
+      const playlist = parts.lastIndexOf('playlist');
+      const kind = playlist >= 0 ? 'playlist' : parts[at] === 'track' ? 'song' : 'album';
+      const id = playlist >= 0 ? parts[playlist + 1] : at >= 0 ? parts[at + 1] : undefined;
+      if (url.username || url.password || !id || !(playlist >= 0 ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i : /^\d{1,12}$/).test(id)) throw new ResolutionError('INVALID_LINK');
       links.set(`tidal:${kind}:${id}`, { kind, platform: 'tidal', id, country: '' });
     }
   }
@@ -140,7 +150,7 @@ async function expandShortLink(input: string, { request, signal }: Session) {
   const short = input.match(/https?:\/\/spotify\.link\/([A-Za-z0-9]{6,20})(?![A-Za-z0-9])/);
   if (!short) return input;
   const page = await providerCall('spotify', signal, async () => (await request(`https://spotify.app.link/${short[1]}`, {})).text());
-  const target = page.match(/https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:track|album|show|episode)\/[A-Za-z0-9]{22}/)?.[0];
+  const target = page.match(/https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:track|album|playlist|show|episode)\/[A-Za-z0-9]{22}/)?.[0];
   if (!target) throw new ResolutionError('INVALID_LINK');
   return input.replace(short[0], target);
 }
@@ -261,7 +271,7 @@ type Lookup = {
   find: (target: Platform, country: string) => Promise<Conversion['candidates']>;
   apps?: () => PodcastApp[];
 };
-type YouTube = { search: MusicSearch; albums: YouTubeAlbums; podcasts: YouTubePodcasts };
+type YouTube = { search: MusicSearch; albums: YouTubeAlbums; podcasts: YouTubePodcasts; playlists: YouTubePlaylists };
 // What a lookup reaches the outside through: the request's signal, which ends it early, and the music
 // services. The API passes only the signal and runs on the defaults, tests name the services they fake.
 export type Outside = Partial<YouTube> & { signal?: AbortSignal; fetcher?: Fetch };
@@ -277,7 +287,13 @@ function podcastLookup(link: MusicLink, source: Podcast, current: Session, podca
 async function lookup(link: MusicLink, country: string, current: Session, { search, albums, podcasts }: YouTube): Promise<Lookup> {
   // TIDAL links name no country, its API reads the source in the request's
   const parsed = link.platform === 'tidal' ? { ...link, country } : link;
-  if (isPodcast(parsed.kind)) return podcastLookup(parsed, await loadPodcast(parsed, current, podcasts), current, podcasts);
+  if (isPodcast(parsed.kind)) {
+    // A YouTube playlist link names a podcast until YouTube Music says it is none
+    const podcast = await loadPodcast(parsed, current, podcasts).catch((error: unknown) => {
+      throw parsed.platform === 'youtubeMusic' && parsed.kind === 'podcast' && error instanceof ResolutionError && error.code === 'UNSUPPORTED_LINK' ? new ResolutionError('PLAYLIST') : error;
+    });
+    return podcastLookup(parsed, podcast, current, podcasts);
+  }
   if (parsed.kind === 'album') {
     const source = await loadAlbum(parsed, current, albums);
     return { link: parsed, source, find: (target, country) => findAlbums(target, source, country, current, albums) };
@@ -294,10 +310,20 @@ async function lookup(link: MusicLink, country: string, current: Session, { sear
   return { link: parsed, source, find: (target, country) => findCandidates(target, source, country, current, search) };
 }
 
-async function withSession<T>(input: string, { signal, fetcher = fetch, search = searchYouTube, albums = youtubeAlbums, podcasts = youtubePodcasts }: Outside, run: (parsed: MusicLink, current: Session, youtube: YouTube) => Promise<T>): Promise<T> {
-  const current = session(signal, fetcher);
+// A playlist link ends song lookups at once, only readPlaylist (playlist) goes on with it. YouTube names podcasts
+// and playlists alike, so there a "podcast" is read as a playlist.
+async function withSession<T>(input: string, { signal, fetcher = fetch, search = searchYouTube, albums = youtubeAlbums, podcasts = youtubePodcasts, playlists = youtubePlaylists }: Outside, run: (parsed: MusicLink, current: Session, youtube: YouTube) => Promise<T>, playlist = false): Promise<T> {
+  // A playlist needs one request per page, so its session may run a minute
+  const current = session(signal, fetcher, playlist ? 60_000 : undefined);
   try {
-    return await run(musicSource(await expandShortLink(input, current)), current, { search, albums, podcasts });
+    const link = musicSource(await expandShortLink(input, current));
+    if (playlist) {
+      const asPlaylist: MusicLink = link.platform === 'youtubeMusic' && link.kind === 'podcast' ? { ...link, kind: 'playlist' } : link;
+      if (asPlaylist.kind !== 'playlist') throw new ResolutionError('INVALID_LINK');
+      return await run(asPlaylist, current, { search, albums, podcasts, playlists });
+    }
+    if (link.kind === 'playlist') throw new ResolutionError('PLAYLIST');
+    return await run(link, current, { search, albums, podcasts, playlists });
   } catch (error) {
     if (error instanceof ResolutionError) throw error;
     throw new ResolutionError('NETWORK');
@@ -328,4 +354,45 @@ export async function resolveAll(input: { input: string; country: string }, outs
     const artworkUrl = link.platform === 'youtubeMusic' && (link.kind === 'song' || link.kind === 'episode') ? appleArtwork600(bests.find(best => best?.artworkUrl)?.artworkUrl) ?? source.artworkUrl : source.artworkUrl;
     return { source: { kind: link.kind, platform: link.platform, title: source.title, artist: source.artist, url: source.url, artworkUrl }, sharePath: sharePath(link), links, ...(apps ? { apps: apps() } : {}) };
   });
+}
+
+// The songs of a playlist on its source service, for the playlist page
+export async function readPlaylist(input: { input: string; country: string }, outside: Outside = {}): Promise<Playlist> {
+  return withSession(input.input, outside, async (link, current, { playlists }) => {
+    const data = await loadPlaylist(link, current, playlists);
+    if (!data.tracks.length) throw new ResolutionError('NO_MATCH');
+    const { tracks, total, ...rest } = data;
+    return { source: { platform: link.platform, id: link.id, country: link.country || input.country, ...rest, total }, tracks, truncated: tracks.length < total };
+  }, true);
+}
+
+// Songs found one by one on one service, with at most four requests at a time. null: the lookup failed
+// (the service answered something unknown), so the caller shows the search and does not remember it.
+// A service that rate limits ends the whole call.
+export async function matchTracks(input: { target: Platform; country: string; tracks: PlaylistTrack[] }, { signal, fetcher = fetch, search = searchYouTube }: Outside = {}): Promise<(PlaylistMatch['results'][number] | null)[]> {
+  // One session for all, so a client for YouTube Music is made once; a call may need a minute
+  const current = session(signal, fetcher, 60_000);
+  const results: (PlaylistMatch['results'][number] | null)[] = [];
+  let next = 0;
+  try {
+    await Promise.all(Array.from({ length: Math.min(4, input.tracks.length) }, async () => {
+      while (next < input.tracks.length) {
+        const i = next++;
+        const track = input.tracks[i]!;
+        const source: Track = { title: track.title, artist: track.artist, url: track.url, artworkUrl: track.artworkUrl, ...(track.durationSeconds === undefined ? {} : { durationSeconds: track.durationSeconds }), ...(track.isrc ? { isrc: track.isrc } : {}) };
+        try {
+          const best = (await findCandidates(input.target, source, input.country, current, search))[0];
+          results[i] = { found: Boolean(best), url: best?.url ?? searchUrl(input.target, source, input.country) };
+        } catch (error) {
+          if (error instanceof ResolutionError && error.code === 'RATE_LIMITED') throw error;
+          if (current.signal.aborted) throw error;
+          results[i] = null;
+        }
+      }
+    }));
+    return input.tracks.map((_, i) => results[i] ?? null);
+  } catch (error) {
+    if (error instanceof ResolutionError) throw error;
+    throw new ResolutionError('NETWORK');
+  } finally { current.controller.abort(); }
 }

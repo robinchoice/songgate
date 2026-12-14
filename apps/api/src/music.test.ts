@@ -99,7 +99,7 @@ test.each([
   ['https://listen.tidal.com/album/1566467/track/1566468', { kind: 'song', platform: 'tidal', id: '1566468', country: '' }],
   ['https://tidal.com/browse/album/1566467', { kind: 'album', platform: 'tidal', id: '1566467', country: '' }],
 ] as const)('accepts %s', (input, source) => expect(musicSource(input)).toEqual(source));
-test.each(['https://open.spotify.com/artist/2Foc5Q5nqNiosCNqttzHof', 'https://open.spotify.com/album/short', 'https://open.spotify.com/track/short', 'https://www.deezer.com/de/playlist/123', 'https://deezer.com.evil.example/track/1', 'https://tidal.com/playlist/1', 'https://tidal.com/track/abc', 'https://music.amazon.de/albums/B0C1'])('rejects %s', input => {
+test.each(['https://open.spotify.com/artist/2Foc5Q5nqNiosCNqttzHof', 'https://open.spotify.com/album/short', 'https://open.spotify.com/track/short', 'https://deezer.com.evil.example/track/1', 'https://tidal.com/playlist/1', 'https://tidal.com/track/abc', 'https://music.amazon.de/albums/B0C1'])('rejects %s', input => {
   expect(() => musicSource(input)).toThrow();
 });
 
@@ -136,7 +136,7 @@ test('spotify.link short links resolve through their Branch page', async () => {
   const result = await shortLink('<a href="https://open.spotify.com/track/2Foc5Q5nqNiosCNqttzHof?si=x">Open</a>');
   expect(result.sharePath).toBe('/s/sp/2Foc5Q5nqNiosCNqttzHof');
   expect(result.candidates[0]!.url).toBe('https://www.deezer.com/track/67238735');
-  await expect(shortLink('<a href="https://open.spotify.com/playlist/432nsnOM9L55tkiOFnHbI2">Open</a>')).rejects.toMatchObject({ code: 'INVALID_LINK' });
+  await expect(shortLink('<a href="https://open.spotify.com/playlist/432nsnOM9L55tkiOFnHbI2">Open</a>')).rejects.toMatchObject({ code: 'PLAYLIST' });
 });
 
 test('Deezer → Spotify looks up the source and reports unknown tracks', async () => {
@@ -395,10 +395,13 @@ describe('Own share links', () => {
       fc.record({ kind: fc.constant('song'), platform: fc.constant('youtubeMusic'), id: id(YOUTUBE_VIDEO_ID), country: fc.constant('') }),
       fc.record({ kind: fc.constant('album'), platform: fc.constant('youtubeMusic'), id: id(/^(?:OLAK5uy_|MPREb_)[A-Za-z0-9_-]{8,40}$/), country: fc.constant('') }),
       fc.record({ kind: fc.constant('podcast'), platform: fc.constant('youtubeMusic'), id: id(/^PL[A-Za-z0-9_-]{10,60}$/), country: fc.constant('') }),
+      fc.record({ kind: fc.constant('playlist'), platform: fc.constant('youtubeMusic'), id: id(/^RDCLAK5uy_[A-Za-z0-9_-]{8,60}$/), country: fc.constant('') }),
       fc.record({ kind: fc.constantFrom('song', 'album', 'podcast'), platform: fc.constant('appleMusic'), id: number, country }),
+      fc.record({ kind: fc.constant('playlist'), platform: fc.constant('appleMusic'), id: id(/^pl\.(?:u-)?[A-Za-z0-9]{8,40}$/), country }),
+      fc.record({ kind: fc.constant('playlist'), platform: fc.constant('tidal'), id: fc.uuid(), country: fc.constant('') }),
       fc.record({ kind: fc.constant('episode'), platform: fc.constant('appleMusic'), id: id(/^\d{1,15}$/), country, show: number }),
-      plain('spotify', ['song', 'album', 'podcast', 'episode'], id(SPOTIFY_ID)),
-      plain('deezer', ['song', 'album', 'podcast', 'episode'], number),
+      plain('spotify', ['song', 'album', 'playlist', 'podcast', 'episode'], id(SPOTIFY_ID)),
+      plain('deezer', ['song', 'album', 'playlist', 'podcast', 'episode'], number),
       fc.record({ kind: fc.constantFrom('song', 'album'), platform: fc.constant('tidal'), id: number, country: fc.constant('') }),
     );
     fc.assert(fc.property(link, source => expect(musicSource(`${own}${sharePath(source)}`)).toEqual(source)));

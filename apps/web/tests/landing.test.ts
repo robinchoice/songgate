@@ -16,7 +16,7 @@ test('a desktop sees both stores and the way into the web app', async ({ page })
   await expect(page.getByRole('link', { name: 'Jetzt bei Google Play' })).toHaveAttribute('href', /play\.google\.com/);
   await page.getByRole('link', { name: 'Im Browser öffnen →' }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByLabel('Link zu Song, Album oder Podcast')).toBeVisible();
+  await expect(page.getByLabel('Link zu Song, Album, Playlist oder Podcast')).toBeVisible();
 });
 
 test('old bookmarks with ?q= open the converter', async ({ page }) => {

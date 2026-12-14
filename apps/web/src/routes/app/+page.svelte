@@ -2,10 +2,11 @@
   import { onDestroy, onMount } from 'svelte';
   import Friends from '#lib/components/Friends.svelte';
   import Logo from '#lib/components/Logo.svelte';
+  import Playlist from '#lib/components/Playlist.svelte';
   import PleasanceFooter from '#lib/components/PleasanceFooter.svelte';
-  import { countries, friendsMessage, serviceName, serviceOrder, servicesFor, sourceOf, type Platform, type Song } from '@app/shared';
+  import { countries, friendsMessage, serviceName, serviceOrder, servicesFor, sourceOf, type Platform, type Playlist as PlaylistData, type Song } from '@app/shared';
   import { page } from '$app/state';
-  import { api } from '#lib/api.ts';
+  import { api, ApiError } from '#lib/api.ts';
   import { social } from '#lib/friends.svelte.ts';
   import { t } from '#lib/i18n.ts';
   import { toast, toastError } from '#lib/toast.svelte.ts';
@@ -14,6 +15,7 @@
   let country = 'DE';
   let loading = $state(false);
   let song = $state<Song | null>(null);
+  let playlist = $state<PlaylistData | null>(null);
   let error = $state('');
   let canShare = $state(false);
   let canPaste = $state(false);
@@ -23,7 +25,9 @@
   let request: AbortController | undefined;
   const source = $derived(sourceOf(input));
   // Apple Podcasts links come from Apple's podcast hosts
-  const sourceKind = $derived(/(?:podcasts|itunes)\.apple\.com\//.test(input) ? 'podcast' : 'song');
+  // Playlist links are told by their path; a YouTube list is only a playlist once the API says so
+  const looksPlaylist = $derived(/\/playlist\/|[?&]list=(?:VL)?RDCLAK/.test(input));
+  const sourceKind = $derived(/(?:podcasts|itunes)\.apple\.com\//.test(input) ? 'podcast' : looksPlaylist ? 'playlist' : 'song');
   const friends = $derived(social.friends.filter(friend => chosen.includes(friend.name)));
   // Like the message, a picked service without podcasts gets no button
   const opens = $derived(song ? serviceOrder.filter(platform => services.includes(platform) && servicesFor(song!.source.kind).includes(platform)) : []);
@@ -43,7 +47,7 @@
   });
   onDestroy(() => request?.abort());
 
-  function reset() { request?.abort(); loading = false; song = null; error = ''; }
+  function reset() { request?.abort(); loading = false; song = null; playlist = null; error = ''; }
 
   async function find(event?: SubmitEvent) {
     event?.preventDefault();
@@ -54,9 +58,15 @@
     loading = true;
     error = '';
     try {
-      const result = await api.get<Song>(`/song?${new URLSearchParams({ input, country })}`, current.signal);
+      const query = new URLSearchParams({ input, country });
+      const result = await api.get<Song>(`/song?${query}`, current.signal).catch(async (e: unknown) => {
+        // The API says PLAYLIST where the link is one
+        if (!(e instanceof ApiError && e.code === 'PLAYLIST')) throw e;
+        return { playlist: await api.get<PlaylistData>(`/playlist?${query}`, current.signal) };
+      });
       if (current.signal.aborted) return;
-      song = result;
+      if ('playlist' in result) playlist = result.playlist;
+      else song = result;
       scrollTo({ top: 0 });
     } catch (e) {
       if (current.signal.aborted) return;
@@ -93,7 +103,9 @@
 <div class="shell">
   <header><a href="/" class="brand"><img class="brand-icon" src="/favicon.svg" alt="" width="30" height="30" /> Songgate</a></header>
   <main>
-    {#if !song}
+    {#if playlist}
+      <Playlist {playlist} onclose={() => { reset(); input = ''; }} />
+    {:else if !song}
       <section class="start">
         <form class="field" onsubmit={find}>
           <span class="src">{#if source}<Logo platform={source} kind={sourceKind} size={24} />{:else}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>{/if}</span>
@@ -102,9 +114,9 @@
           {:else}<button class="button ghost" type="button" onclick={paste}>{t().paste}</button>{/if}
         </form>
         <div class="detected" aria-live="polite">
-          {#if loading}<span class="loading"><span class="spinner"></span>{t().searching}</span>
+          {#if loading}<span class="loading"><span class="spinner"></span>{looksPlaylist ? t().readingPlaylist : t().searching}</span>
           {:else if error}<span class="error" role="alert"><strong>{t().notYet}</strong> {error}</span>
-          {:else if source}{t().linkFrom} <b>{serviceName(source, sourceKind)}</b>{/if}
+          {:else if source}{#if sourceKind === 'playlist'}{t().playlistFrom(serviceName(source, sourceKind))}{:else}{t().linkFrom} <b>{serviceName(source, sourceKind)}</b>{/if}{/if}
         </div>
       </section>
     {:else}

@@ -241,8 +241,7 @@ String friendsMessage(
       '$icon ${song.artist.isEmpty ? song.title : '${song.title} – ${song.artist}'}';
   final everyone = shareUrl(song.sharePath, from);
   // Every message ends with where it was made, so recipients find Songgate too
-  final footer =
-      '\n\n${t.sharedWith} ${Uri.parse(apiOrigin).authority}';
+  final footer = '\n\n${t.sharedWith} ${Uri.parse(apiOrigin).authority}';
   // A friend whose service has no podcasts gets the share page
   final chosen =
       (services ?? friends.map((friend) => friend.platform).toSet().toList())

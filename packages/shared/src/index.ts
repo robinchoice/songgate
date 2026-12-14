@@ -126,12 +126,71 @@ export function sourceLink(path: string): string | undefined {
     if (a === 'dz' && b && !c) return `https://www.deezer.com/episode/${b}`;
     return;
   }
+  if (kind === 'playlist') {
+    if (a === 'yt' && b && !c) return `https://music.youtube.com/playlist?list=${b}`;
+    if (a === 'am' && b && c && !d) return `https://music.apple.com/${b}/playlist/${c}`;
+    if (a === 'sp' && b && !c) return `https://open.spotify.com/playlist/${b}`;
+    if (a === 'dz' && b && !c) return `https://www.deezer.com/playlist/${b}`;
+    if (a === 'td' && b && !c) return `https://tidal.com/playlist/${b}`;
+    return;
+  }
   if (kind !== 'album') return;
   if (a === 'yt' && b && !c) return b.startsWith('MPREb_') ? `https://music.youtube.com/browse/${b}` : `https://music.youtube.com/playlist?list=${b}`;
   if (a === 'am' && b && c) return `https://music.apple.com/${b}/album/${c}`;
   if (a === 'sp' && b && !c) return `https://open.spotify.com/album/${b}`;
   if (a === 'dz' && b && !c) return `https://www.deezer.com/album/${b}`;
   if (a === 'td' && b && !c) return `https://tidal.com/album/${b}`;
+}
+
+// A playlist read from its source service (GET /api/v1/playlist). Tracks name the song on the source,
+// the matches on a target service come separately (POST /api/v1/playlist/match).
+const webUrl = z.url({ protocol: /^https?$/ });
+export const playlistTrackSchema = z.object({
+  title: z.string().min(1).max(500),
+  artist: z.string().max(500),
+  url: webUrl.max(1000),
+  durationSeconds: z.number().min(0).max(86_400).exactOptional(),
+  isrc: z.string().regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/).exactOptional(),
+  artworkUrl: webUrl.max(1000).nullable(),
+});
+export type PlaylistTrack = z.infer<typeof playlistTrackSchema>;
+export const playlistSchema = z.object({
+  source: z.object({
+    platform: platformSchema, id: z.string(), country: z.string(), url: webUrl, title: z.string(),
+    owner: z.string().nullable(), artworkUrl: webUrl.nullable(),
+    // What the playlist holds on the source; tracks may be fewer
+    total: z.number().int().min(0),
+  }),
+  tracks: z.array(playlistTrackSchema),
+  // The source delivered fewer tracks than total (Spotify's embed page: 100)
+  truncated: z.boolean(),
+});
+export type Playlist = z.infer<typeof playlistSchema>;
+// Tracks per match request
+export const MATCH_MAX = 25;
+export const playlistMatchRequestSchema = z.object({
+  target: platformSchema,
+  country: z.enum(countries).default('DE'),
+  tracks: z.array(playlistTrackSchema).min(1).max(MATCH_MAX),
+});
+export type PlaylistMatchRequest = z.infer<typeof playlistMatchRequestSchema>;
+// found false: url is the search on the target service. Same order and length as the request's tracks.
+export const playlistMatchSchema = z.object({ results: z.array(z.object({ found: z.boolean(), url: webUrl })) });
+export type PlaylistMatch = z.infer<typeof playlistMatchSchema>;
+
+// YouTube plays up to 50 videos as one temporary playlist
+export const YOUTUBE_PLAY_MAX = 50;
+export function youtubePlaylistUrls(videoIds: string[]): string[] {
+  const urls: string[] = [];
+  for (let i = 0; i < videoIds.length; i += YOUTUBE_PLAY_MAX) urls.push(`https://www.youtube.com/watch_videos?video_ids=${videoIds.slice(i, i + YOUTUBE_PLAY_MAX).join(',')}`);
+  return urls;
+}
+
+// "Liste kopieren": one numbered line per song with its link on the target service, then where it was made.
+// results is the match in the order of the playlist's tracks.
+export function playlistText(playlist: Playlist, results: { url: string }[], origin: string, locale: Locale = 'de'): string {
+  const lines = playlist.tracks.map((track, i) => `${i + 1}. ${track.artist ? `${track.title} – ${track.artist}` : track.title}: ${results[i]?.url ?? track.url}`);
+  return `${lines.join('\n')}\n\n${messages[locale].sharedWith} ${origin.replace(/^https?:\/\//, '')}`;
 }
 
 // Without services only the share page, for group chats where everyone picks their own.
@@ -160,7 +219,6 @@ export function friendsMessage(song: Song, friends: Friend[], origin: string, fr
 // links, so a broken or hijacked file cannot plant javascript: URLs. The band is
 // the product's section of the colour band, desktop marks apps whose page is a
 // download rather than the app itself.
-const webUrl = z.url({ protocol: /^https?$/ });
 export const pleasanceAppsSchema = z.object({
   apps: z.array(
     z.object({

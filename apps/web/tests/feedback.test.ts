@@ -81,7 +81,7 @@ test('the bug button keeps its saved position after moving and reloading', async
 
 test('the converter and the feedback panel keep their drafts across live window resizes', async ({ page }) => {
   await page.goto('/app');
-  const link = page.getByLabel('Link zu Song, Album oder Podcast');
+  const link = page.getByLabel('Link zu Song, Album, Playlist oder Podcast');
   await link.fill('resize draft');
   for (const size of [
     { width: 280, height: 640 },

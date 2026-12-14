@@ -1,6 +1,6 @@
 // Every text that web, API and CLI show, one object per language. TypeScript
 // reports any text that English lacks. The app has its own in lib/core/messages.dart.
-export type Kind = 'song' | 'album' | 'podcast' | 'episode';
+export type Kind = 'song' | 'album' | 'playlist' | 'podcast' | 'episode';
 
 const de = {
   // Link previews and the start of llms.txt
@@ -8,10 +8,13 @@ const de = {
 
   // API errors. Custom zod messages in index.ts are keys from here.
   failures: {
-    INVALID_LINK: 'Teile bitte einen einzelnen Song, ein Album oder einen Podcast aus YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer oder TIDAL mit Songgate.',
+    INVALID_LINK: 'Teile bitte einen einzelnen Song, ein Album, eine Playlist oder einen Podcast aus YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer oder TIDAL mit Songgate.',
     UNSUPPORTED_LINK: 'Teile einen Song, ein Album oder einen Podcast aus YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer oder TIDAL und wähle einen anderen Zieldienst.',
     SOURCE_UNAVAILABLE: 'Die Angaben zu diesem Song, Album oder Podcast konnten nicht geladen werden.',
     NO_MATCH: 'Es wurde kein passender Treffer gefunden.',
+    PLAYLIST: 'Das ist eine Playlist. Playlists kann die neueste Version von Songgate umwandeln.',
+    PLAYLIST_UNREADABLE: 'Die Songs dieser Playlist konnten nicht gelesen werden. Ist sie öffentlich? Sonst hat sich der Dienst geändert, wir sind informiert.',
+    PLAYLIST_UNSUPPORTED: 'Playlists aus diesem Dienst kann Songgate noch nicht lesen. Als Zieldienst klappt er.',
     RATE_LIMITED: 'Der Musikdienst erhält gerade zu viele Anfragen. Versuche es später erneut.',
     NETWORK: 'Die Musikdienste sind gerade nicht erreichbar. Versuche es erneut.',
   },
@@ -70,14 +73,14 @@ const de = {
   openInBrowser: 'Im Browser öffnen',
 
   // Web: converter on /app
-  linkLabel: 'Link zu Song, Album oder Podcast',
+  linkLabel: 'Link zu Song, Album, Playlist oder Podcast',
   linkPlaceholder: 'Link aus Spotify & Co.',
   find: 'Finden',
   paste: 'Einfügen',
   searching: 'Suche bei allen Diensten …',
   notYet: 'Das hat noch nicht geklappt.',
   linkFrom: 'Link aus',
-  kindFrom: (kind: Kind, service: string) => `${{ song: 'Song', album: 'Album', podcast: 'Podcast', episode: 'Folge' }[kind]} aus ${service}`,
+  kindFrom: (kind: Kind, service: string) => `${{ song: 'Song', album: 'Album', playlist: 'Playlist', podcast: 'Podcast', episode: 'Folge' }[kind]} aus ${service}`,
   otherApps: 'In anderen Podcast-Apps abonnieren',
   otherLink: 'Anderen Link einfügen',
   servicesInMessage: 'Dienste in der Nachricht',
@@ -87,6 +90,22 @@ const de = {
   share: 'Teilen',
   copy: 'Kopieren',
   openIn: (service: string) => `In ${service} öffnen`,
+
+  // Web and app: playlists
+  playlistFrom: (service: string) => `Playlist aus ${service}`,
+  playlistMeta: (owner: string | null, service: string, n: number) => `${owner ? `${owner} · ` : ''}Playlist aus ${service} · ${n} ${n === 1 ? 'Song' : 'Songs'}`,
+  spotifyTruncated: (shown: number, total: number) => `Spotify liefert öffentlich nur die ersten ${shown} von ${total} Songs.`,
+  targetService: 'Zieldienst',
+  foundOn: (found: number, n: number, service: string) => `${found} von ${n} auf ${service} gefunden`,
+  openCount: (n: number) => `${n} offen`,
+  searchOnlyCount: (n: number) => `${n} nur Suche`,
+  sharePlaylist: 'Playlist teilen',
+  copyList: 'Liste kopieren',
+  listCopied: 'Liste kopiert.',
+  playOnYouTube: 'Auf YouTube abspielen',
+  playPart: (part: number, from: number, to: number) => `Abspielen, Teil ${part} (${from}–${to})`,
+  waitingForLimit: 'Kurze Pause, die Dienste bremsen …',
+  readingPlaylist: 'Playlist wird gelesen …',
 
   // Web: contacts and invites
   toWhom: 'An wen?',
@@ -128,8 +147,8 @@ const de = {
   askNewInvite: 'Bitte um einen neuen Einladungslink.',
 
   // Web: share page
-  sentYou: (kind: Kind): string => `hat dir ${{ song: 'einen Song', album: 'ein Album', podcast: 'einen Podcast', episode: 'eine Podcast-Folge' }[kind]} geschickt`,
-  forYou: (kind: Kind): string => `${{ song: 'Ein Song', album: 'Ein Album', podcast: 'Ein Podcast', episode: 'Eine Podcast-Folge' }[kind]} für dich`,
+  sentYou: (kind: Kind): string => `hat dir ${{ song: 'einen Song', album: 'ein Album', playlist: 'eine Playlist', podcast: 'einen Podcast', episode: 'eine Podcast-Folge' }[kind]} geschickt`,
+  forYou: (kind: Kind): string => `${{ song: 'Ein Song', album: 'Ein Album', playlist: 'Eine Playlist', podcast: 'Ein Podcast', episode: 'Eine Podcast-Folge' }[kind]} für dich`,
   whereListen: (kind: Kind): string => (kind === 'podcast' || kind === 'episode' ? 'Wo hörst du Podcasts?' : 'Wo hörst du Musik?'),
   search: 'Suchen',
   lastUsed: 'Zuletzt genutzt',
@@ -187,6 +206,11 @@ const de = {
   cliExitCodes: 'Exit-Codes: 0 erledigt, 1 Fehler, 2 falscher Aufruf',
   cliConvertHelp: 'Links zu Song, Album oder Podcast in allen Diensten, „-“ liest den Link von stdin',
   cliConvertToHelp: 'Treffer in einem Dienst',
+  cliPlaylistHelp: 'Songs einer Playlist mit Links in einem Zieldienst',
+  cliPlaylistToHelp: 'Zieldienst der Links (apple, youtube, spotify, deezer, tidal, amazon)',
+  cliMissingPlaylistLink: (cmd: string) => `Welcher Link? Aufruf: ${cmd} playlist <link> --to <dienst>`,
+  cliUsePlaylist: (cmd: string) => `Für Playlists: ${cmd} playlist <link> --to <dienst>`,
+  cliMissingTarget: (cmd: string) => `Welcher Zieldienst? Aufruf: ${cmd} playlist <link> --to <dienst>`,
   cliCountryHelp: 'Land des Katalogs, Standard DE',
   cliSearchOnly: 'nur Suche',
   cliForEveryone: 'Für alle',
@@ -203,10 +227,13 @@ const en: Messages = {
   tagline: 'Share music, whatever they listen on.',
 
   failures: {
-    INVALID_LINK: 'Please share a single song, album or podcast from YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer or TIDAL with Songgate.',
+    INVALID_LINK: 'Please share a single song, album, playlist or podcast from YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer or TIDAL with Songgate.',
     UNSUPPORTED_LINK: 'Share a song, album or podcast from YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer or TIDAL and pick another target service.',
     SOURCE_UNAVAILABLE: 'The details of this song, album or podcast could not be loaded.',
     NO_MATCH: 'No matching result was found.',
+    PLAYLIST: 'This is a playlist. The latest version of Songgate can convert playlists.',
+    PLAYLIST_UNREADABLE: 'The songs of this playlist could not be read. Is it public? Otherwise the service has changed, and we have been notified.',
+    PLAYLIST_UNSUPPORTED: 'Songgate cannot read playlists from this service yet. It works as a target service.',
     RATE_LIMITED: 'The music service is getting too many requests right now. Try again later.',
     NETWORK: 'The music services cannot be reached right now. Try again.',
   },
@@ -260,14 +287,14 @@ const en: Messages = {
   googlePlay: 'Get it on Google Play',
   openInBrowser: 'Open in the browser',
 
-  linkLabel: 'Link to a song, album or podcast',
+  linkLabel: 'Link to a song, album, playlist or podcast',
   linkPlaceholder: 'Link from Spotify & co.',
   find: 'Find',
   paste: 'Paste',
   searching: 'Searching all services …',
   notYet: 'That didn’t work yet.',
   linkFrom: 'Link from',
-  kindFrom: (kind, service) => `${{ song: 'Song', album: 'Album', podcast: 'Podcast', episode: 'Episode' }[kind]} from ${service}`,
+  kindFrom: (kind, service) => `${{ song: 'Song', album: 'Album', playlist: 'Playlist', podcast: 'Podcast', episode: 'Episode' }[kind]} from ${service}`,
   otherApps: 'Subscribe in other podcast apps',
   otherLink: 'Paste another link',
   servicesInMessage: 'Services in the message',
@@ -277,6 +304,21 @@ const en: Messages = {
   share: 'Share',
   copy: 'Copy',
   openIn: service => `Open in ${service}`,
+
+  playlistFrom: (service) => `Playlist from ${service}`,
+  playlistMeta: (owner, service, n) => `${owner ? `${owner} · ` : ''}Playlist from ${service} · ${n} ${n === 1 ? 'song' : 'songs'}`,
+  spotifyTruncated: (shown, total) => `Spotify publicly provides only the first ${shown} of ${total} songs.`,
+  targetService: 'Target service',
+  foundOn: (found, n, service) => `${found} of ${n} found on ${service}`,
+  openCount: (n) => `${n} open`,
+  searchOnlyCount: (n) => `${n} search only`,
+  sharePlaylist: 'Share playlist',
+  copyList: 'Copy list',
+  listCopied: 'List copied.',
+  playOnYouTube: 'Play on YouTube',
+  playPart: (part, from, to) => `Play, part ${part} (${from}–${to})`,
+  waitingForLimit: 'Short break, the services are slowing us down …',
+  readingPlaylist: 'Reading the playlist …',
 
   toWhom: 'For whom?',
   toWhomHint: 'Tap a group, contacts or just services',
@@ -316,8 +358,8 @@ const en: Messages = {
   inviteIncomplete: 'This invite is incomplete.',
   askNewInvite: 'Ask for a new invite link.',
 
-  sentYou: (kind) => `sent you ${{ song: 'a song', album: 'an album', podcast: 'a podcast', episode: 'a podcast episode' }[kind]}`,
-  forYou: (kind) => `${{ song: 'A song', album: 'An album', podcast: 'A podcast', episode: 'A podcast episode' }[kind]} for you`,
+  sentYou: (kind) => `sent you ${{ song: 'a song', album: 'an album', playlist: 'a playlist', podcast: 'a podcast', episode: 'a podcast episode' }[kind]}`,
+  forYou: (kind) => `${{ song: 'A song', album: 'An album', playlist: 'A playlist', podcast: 'A podcast', episode: 'A podcast episode' }[kind]} for you`,
   whereListen: (kind) => (kind === 'podcast' || kind === 'episode' ? 'Where do you listen to podcasts?' : 'Where do you listen to music?'),
   search: 'Search',
   lastUsed: 'Last used',
@@ -373,6 +415,11 @@ const en: Messages = {
   cliExitCodes: 'Exit codes: 0 done, 1 error, 2 wrong usage',
   cliConvertHelp: 'Links to the song, album or podcast on every service, "-" reads the link from stdin',
   cliConvertToHelp: 'Matches on one service',
+  cliPlaylistHelp: 'Songs of a playlist with links on one target service',
+  cliPlaylistToHelp: 'Target service of the links (apple, youtube, spotify, deezer, tidal, amazon)',
+  cliMissingPlaylistLink: (cmd) => `Which link? Usage: ${cmd} playlist <link> --to <service>`,
+  cliUsePlaylist: (cmd) => `For playlists: ${cmd} playlist <link> --to <service>`,
+  cliMissingTarget: (cmd) => `Which target service? Usage: ${cmd} playlist <link> --to <service>`,
   cliCountryHelp: 'Country of the catalogue, default DE',
   cliSearchOnly: 'search only',
   cliForEveryone: 'For everyone',

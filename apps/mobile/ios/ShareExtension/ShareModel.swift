@@ -40,6 +40,7 @@ private struct Social: Decodable {
 
 private struct APIError: Decodable {
     let error: String
+    let code: String?
 }
 
 // Every text the extension shows, in German and English like lib/core/messages.dart in the app
@@ -68,6 +69,7 @@ struct ShareTexts {
     let missingServer: String
     let unreachable: String
     let unreadable: String
+    let playlistInApp: String
 
     static let de = ShareTexts(
         code: "de",
@@ -93,7 +95,8 @@ struct ShareTexts {
         sharedWith: "Geteilt mit",
         missingServer: "Die Server-Adresse fehlt in dieser App-Version.",
         unreachable: "Der Dienst ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
-        unreadable: "Der geteilte Link konnte nicht gelesen werden. Teile einen Song, ein Album oder einen Podcast aus YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer oder TIDAL erneut."
+        unreadable: "Der geteilte Link konnte nicht gelesen werden. Teile einen Song, ein Album oder einen Podcast aus YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer oder TIDAL erneut.",
+        playlistInApp: "Playlists öffnest du in der Songgate-App. Füge den Link dort ein."
     )
 
     static let en = ShareTexts(
@@ -120,7 +123,8 @@ struct ShareTexts {
         sharedWith: "Shared with",
         missingServer: "This version of the app is missing the server address.",
         unreachable: "The service can’t be reached right now. Check your connection and try again.",
-        unreadable: "The shared link couldn’t be read. Share a song, album or podcast from YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer or TIDAL again."
+        unreadable: "The shared link couldn’t be read. Share a song, album or podcast from YouTube Music, Apple Music, Apple Podcasts, Spotify, Deezer or TIDAL again.",
+        playlistInApp: "Open playlists in the Songgate app. Paste the link there."
     )
 
     func kindFrom(_ kind: String, _ service: String) -> String {
@@ -341,7 +345,9 @@ final class ShareModel: ObservableObject {
                 self.isLoading = false
                 guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
                 if response.statusCode >= 400 {
-                    self.error = try JSONDecoder().decode(APIError.self, from: data).error
+                    // A long playlist would exceed the extension's memory, the app lists it
+                    let failure = try JSONDecoder().decode(APIError.self, from: data)
+                    self.error = failure.code == "PLAYLIST" ? self.t.playlistInApp : failure.error
                     self.canRetry = response.statusCode == 429 || response.statusCode >= 500
                 } else {
                     self.song = try JSONDecoder().decode(Song.self, from: data)

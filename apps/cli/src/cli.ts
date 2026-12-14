@@ -3,10 +3,11 @@ import { APP_NAME, type Messages, messages, pickLocale } from '@app/shared';
 import { createClient } from './client';
 import { type Command, EXIT, Failure, type Io, type Result } from './command';
 import { convert } from './commands/convert';
+import { playlist } from './commands/playlist';
 import { DEFAULT_URL, SLUG } from './config';
 
 // Every command of the CLI. A new one goes in here (AGENTS.md, „CLI“).
-const commands: Record<string, Command> = { convert };
+const commands: Record<string, Command> = { convert, playlist };
 
 const globalOptions = {
   json: { type: 'boolean' },
