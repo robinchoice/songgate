@@ -20,15 +20,16 @@ const phoneChecksPerUser = rateLimit('phone-checks-per-user', 10, 15 * MINUTE);
 // whichever account it is confirmed
 const numbersPerDay = rateLimit('discover-numbers', 1000, DAY);
 
+const NONCE = 12;
 const derive = (label: string, key: Buffer) => createHash('sha256').update(label).update(key).digest();
 
 // One entry per discoverable account. Only who knows the number, and so holds
 // its OPRF output, finds the entry by its tag and can open the box with id,
 // name and service: the list reveals nobody to the app and the app's matches
 // to nobody. The app does the same in lib/features/account/discover.dart.
-function directoryEntry(phoneKeyHex: string, profile: { id: string; name: string; platform: string }) {
+// `nonce` is fresh random bytes for this entry alone.
+function directoryEntry(phoneKeyHex: string, profile: { id: string; name: string; platform: string }, nonce: Buffer) {
   const output = Buffer.from(phoneKeyHex, 'hex');
-  const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', derive('Songgate discover box', output), nonce);
   const sealed = Buffer.concat([nonce, cipher.update(JSON.stringify(profile)), cipher.final(), cipher.getAuthTag()]);
   return { tag: derive('Songgate discover tag', output).subarray(0, 16).toString('hex'), box: sealed.toString('base64') };
@@ -139,9 +140,13 @@ export function phoneRoutes(db: Database) {
         .select({ phoneKey: users.phoneKey, id: users.id, name: users.name, platform: users.platform })
         .from(users)
         .where(and(isNotNull(users.phoneKey), isNotNull(users.name), isNotNull(users.platform), ne(users.phoneKey, own)));
+      // One draw for all nonces: a randomBytes call per entry costs more than its encryption
+      const nonces = randomBytes(NONCE * rows.length);
       c.header('Cache-Control', 'no-store');
       return c.json({
-        entries: rows.map(({ phoneKey: key, id, name, platform }) => directoryEntry(key!, { id, name: name!, platform: platform! })),
+        entries: rows.map(({ phoneKey: key, id, name, platform }, i) =>
+          directoryEntry(key!, { id, name: name!, platform: platform! }, nonces.subarray(NONCE * i, NONCE * (i + 1))),
+        ),
       });
     });
 }

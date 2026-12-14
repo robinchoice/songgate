@@ -143,6 +143,7 @@ test('discovery finds confirmed contacts by their numbers and nobody else', asyn
   const me = await logIn('Robin', 'spotify');
   const { phone: leaPhone } = await confirm(lea.token);
   const { phone: myPhone } = await confirm(me.token);
+  await confirm((await logIn('Kim', 'deezer')).token);
   const strangerPhone = randomPhone();
 
   const keys = await keysFor(me.token, [leaPhone, strangerPhone, myPhone]);
@@ -155,6 +156,9 @@ test('discovery finds confirmed contacts by their numbers and nobody else', asyn
   // The directory itself names nobody
   expect(JSON.stringify(directory)).not.toContain(lea.id);
   expect(JSON.stringify(directory)).not.toContain('Lea');
+  // Every box has its own nonce
+  const nonces = directory.entries.map(entry => Buffer.from(entry.box, 'base64').subarray(0, 12).toString('hex'));
+  expect(new Set(nonces).size).toBe(nonces.length);
 });
 
 test('regression: a code only confirms the number it was sent to', async () => {
