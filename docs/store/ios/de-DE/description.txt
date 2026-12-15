@@ -1,0 +1,19 @@
+Du schickst eine Spotify-Playlist in den Gruppenchat. Zwei hören mit Apple Music, eine Person mit YouTube Music. Mit Songgate reicht ein Link. Alle wählen ihren Musikdienst und sehen, welche Titel sie dort öffnen können.
+
+SO GEHT’S
+• Kopiere einen öffentlichen Link aus deiner Musik-App und füge ihn in Songgate ein.
+• Wähle bei einer Playlist den Zieldienst. Songgate sucht die Titel der Reihe nach.
+• Teile den Playlist-Link mit deiner Gruppe oder kopiere die Liste mit den einzelnen Links.
+
+PLAYLISTS OHNE ANMELDUNG
+Du kannst öffentliche Playlists von Spotify, Apple Music, YouTube Music und Deezer öffnen. Bei Spotify sind bis zu 100 Titel verfügbar. Längere Listen brauchen etwas Zeit. Findet Songgate keinen passenden Titel, führt „Nur Suche“ zur Suche im gewählten Dienst. Deine Musikbibliothek bleibt unverändert.
+
+SONGS, ALBEN UND PODCASTS
+Für einen Song oder ein Album kannst du auch direkt im Teilen-Menü deiner Musik-App Songgate wählen. Songgate sucht bei Spotify, Apple Music, YouTube Music, Deezer und TIDAL. Für Amazon Music bekommst du einen Suchlink. Podcasts und einzelne Folgen kannst du zwischen Apple Podcasts, Spotify, Deezer und YouTube Music teilen.
+
+FÜR DEINE GRUPPE
+Merke dir, wer welchen Dienst nutzt. Wählst du beim Teilen eines Songs die Gruppe aus, steht in der Nachricht ein Link je Dienst. Ohne Anmeldung bleiben deine gespeicherten Kontakte und Gruppen auf diesem Gerät.
+
+Zum Teilen brauchst du kein Songgate-Konto und keinen Zugriff auf deine Musikbibliothek. Musik hörst du im jeweiligen Dienst. Dort kann ein Abo nötig sein.
+
+Songgate ist ein unabhängiges Werkzeug von Pleasance aus Freiburg. Die App ist auf Deutsch und Englisch verfügbar und gehört zu keinem der genannten Musikdienste.

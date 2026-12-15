@@ -1,1 +1,1 @@
-Better layout on tablets, minor bug fixes.
+You can now share a public playlist in your group chat with one link. Everyone picks a music service and gets individual links to the songs. You can also copy the entire track list. No sign-in is needed and your music library stays unchanged. Spotify provides up to 100 tracks.

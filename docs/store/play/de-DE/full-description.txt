@@ -1,18 +1,19 @@
-Songgate macht aus einem Song-Link einen Link, der bei allen im eigenen Streamingdienst aufgeht.
+Du schickst eine Spotify-Playlist in den Gruppenchat. Zwei hören mit Apple Music, eine Person mit YouTube Music. Mit Songgate reicht ein Link. Alle wählen ihren Musikdienst und sehen, welche Titel sie dort öffnen können.
 
-Du hörst einen Song und willst ihn teilen, aber die anderen nutzen einen anderen Musikdienst? Tippe in deiner Musik-App auf „Teilen“ und wähle Songgate. Songgate findet denselben Song auf Spotify, Apple Music, YouTube Music, Deezer und TIDAL, sucht ihn bei Amazon Music und zeigt ihn mit Cover und Album. Ganze Alben gehen genauso, Podcasts und einzelne Folgen auch: zwischen Apple Podcasts, Spotify, Deezer und YouTube Music.
+SO GEHT’S
+• Kopiere einen öffentlichen Link aus deiner Musik-App und füge ihn in Songgate ein.
+• Wähle bei einer Playlist den Zieldienst. Songgate sucht die Titel der Reihe nach.
+• Teile den Playlist-Link mit deiner Gruppe oder kopiere die Liste mit den einzelnen Links.
 
-SO GEHT'S
-• In deiner Musik-App auf „Teilen“ tippen und Songgate wählen
-• Kontakte, eine Gruppe oder Dienste antippen
-• Die fertige Nachricht weiterschicken oder kopieren
+PLAYLISTS OHNE ANMELDUNG
+Du kannst öffentliche Playlists von Spotify, Apple Music, YouTube Music und Deezer öffnen. Bei Spotify sind bis zu 100 Titel verfügbar. Längere Listen brauchen etwas Zeit. Findet Songgate keinen passenden Titel, führt „Nur Suche“ zur Suche im gewählten Dienst. Deine Musikbibliothek bleibt unverändert.
 
-KONTAKTE UND GRUPPEN
-Merke dir, wer welchen Dienst nutzt, und fasse Kontakte zu Gruppen zusammen. Beim Teilen genügt ein Tipp auf die Gruppe: Alle bekommen eine Zeile mit dem Link für ihren Dienst, der Rest einen Link, der überall passt. Kontakte und Gruppen bleiben auf deinem Gerät.
+SONGS, ALBEN UND PODCASTS
+Für einen Song oder ein Album kannst du auch direkt im Teilen-Menü deiner Musik-App Songgate wählen. Songgate sucht bei Spotify, Apple Music, YouTube Music, Deezer und TIDAL. Für Amazon Music bekommst du einen Suchlink. Podcasts und einzelne Folgen kannst du zwischen Apple Podcasts, Spotify, Deezer und YouTube Music teilen.
 
-OHNE ANMELDUNG
-Songgate braucht kein Konto und keinen Zugriff auf deine Musikdienste. Keine Werbung, kein Tracking. Songgate liest nur öffentliche Song-Angaben und spielt selbst keine Musik ab.
+FÜR DEINE GRUPPE
+Merke dir, wer welchen Dienst nutzt. Wählst du beim Teilen eines Songs die Gruppe aus, steht in der Nachricht ein Link je Dienst. Ohne Anmeldung bleiben deine gespeicherten Kontakte und Gruppen auf diesem Gerät.
 
-Auf Deutsch und Englisch. Funktioniert mit Song- und Album-Links aus YouTube Music, Apple Music, Spotify, Deezer und TIDAL und mit Podcast-Links aus Apple Podcasts, Spotify, Deezer und YouTube Music. Songgate ist ein unabhängiges Werkzeug und steht in keiner Verbindung zu diesen Diensten.
+Zum Teilen brauchst du kein Songgate-Konto und keinen Zugriff auf deine Musikbibliothek. Musik hörst du im jeweiligen Dienst. Dort kann ein Abo nötig sein.
 
-Songgate ist ein Werkzeug von Pleasance aus Freiburg.
+Songgate ist ein unabhängiges Werkzeug von Pleasance aus Freiburg. Die App ist auf Deutsch und Englisch verfügbar und gehört zu keinem der genannten Musikdienste.

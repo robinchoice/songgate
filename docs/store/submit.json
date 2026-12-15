@@ -7,5 +7,9 @@
   "play": {
     "package": "org.pleasance.songgate",
     "key_secret": "GOOGLE_MUSICLINK_PLAY_KEY_BASE64"
+  },
+  "screenshots": {
+    "APP_IPHONE_67": "docs/store/ios/{locale}/iphone",
+    "APP_IPAD_PRO_3GEN_129": "docs/store/ios/{locale}/ipad"
   }
 }

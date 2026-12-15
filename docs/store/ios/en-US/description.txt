@@ -1,0 +1,19 @@
+You share a Spotify playlist in the group chat. Two friends use Apple Music and another uses YouTube Music. With Songgate, one link is enough. Everyone picks a music service and sees which tracks they can open there.
+
+HOW IT WORKS
+• Copy a public link from your music app and paste it into Songgate.
+• For a playlist, pick a destination. Songgate looks up the tracks in order.
+• Share the playlist link with your group or copy the list of individual links.
+
+PLAYLISTS WITHOUT SIGNING IN
+Open public playlists from Spotify, Apple Music, YouTube Music and Deezer. Spotify provides up to 100 tracks. Longer lists can take a little time. If Songgate cannot find a match, the search link takes you to the selected service. Your music library stays unchanged.
+
+SONGS, ALBUMS AND PODCASTS
+For a song or album, you can also choose Songgate directly from your music app’s share menu. Songgate looks for matches on Spotify, Apple Music, YouTube Music, Deezer and TIDAL. For Amazon Music you get a search link. Share podcasts and individual episodes across Apple Podcasts, Spotify, Deezer and YouTube Music.
+
+FOR YOUR GROUP
+Save the service each friend uses. When you select a group to share a song, the message includes a link for each service. Without signing in, your saved contacts and groups stay on this device.
+
+Sharing works without a Songgate account or access to your music library. Playback happens in the music service, which may require a subscription.
+
+Songgate is an independent tool by Pleasance in Freiburg, Germany. It is available in English and German and is not affiliated with any of the services listed above.

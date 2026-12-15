@@ -1,18 +1,19 @@
-Songgate turns a song link into a link that opens in each friend's own streaming service.
-
-You're listening to a song and want to share it, but your friends use a different music service? Tap "Share" in your music app and choose Songgate. Songgate finds the same song on Spotify, Apple Music, YouTube Music, Deezer and TIDAL, searches Amazon Music for it and shows it with cover, artist and album. Whole albums work the same way, and so do podcasts and single episodes: between Apple Podcasts, Spotify, Deezer and YouTube Music.
+You share a Spotify playlist in the group chat. Two friends use Apple Music and another uses YouTube Music. With Songgate, one link is enough. Everyone picks a music service and sees which tracks they can open there.
 
 HOW IT WORKS
-• Tap "Share" in your music app and choose Songgate
-• Pick contacts, a group or services
-• Send or copy the finished message
+• Copy a public link from your music app and paste it into Songgate.
+• For a playlist, pick a destination. Songgate looks up the tracks in order.
+• Share the playlist link with your group or copy the list of individual links.
 
-CONTACTS AND GROUPS
-Save which music service each contact uses and put contacts into groups. When sharing, one tap on the group is enough: everyone gets a line with the link for their service, everyone else one link that works for all. Your contacts and groups stay on your device.
+PLAYLISTS WITHOUT SIGNING IN
+Open public playlists from Spotify, Apple Music, YouTube Music and Deezer. Spotify provides up to 100 tracks. Longer lists can take a little time. If Songgate cannot find a match, the search link takes you to the selected service. Your music library stays unchanged.
 
-NO ACCOUNT REQUIRED
-Songgate needs no account and no access to your music services. No ads, no tracking. It only reads public song information and does not play music itself.
+SONGS, ALBUMS AND PODCASTS
+For a song or album, you can also choose Songgate directly from your music app’s share menu. Songgate looks for matches on Spotify, Apple Music, YouTube Music, Deezer and TIDAL. For Amazon Music you get a search link. Share podcasts and individual episodes across Apple Podcasts, Spotify, Deezer and YouTube Music.
 
-In English and German. Works with song and album links from YouTube Music, Apple Music, Spotify, Deezer and TIDAL, and with podcast links from Apple Podcasts, Spotify, Deezer and YouTube Music. Songgate is an independent tool and is not affiliated with these services.
+FOR YOUR GROUP
+Save the service each friend uses. When you select a group to share a song, the message includes a link for each service. Without signing in, your saved contacts and groups stay on this device.
 
-A tool by Pleasance, Freiburg, Germany.
+Sharing works without a Songgate account or access to your music library. Playback happens in the music service, which may require a subscription.
+
+Songgate is an independent tool by Pleasance in Freiburg, Germany. It is available in English and German and is not affiliated with any of the services listed above.
