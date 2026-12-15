@@ -4,14 +4,13 @@
   import { inviteSlugs, NAME_MAX, platformSchema, platforms, type Platform } from '@app/shared';
   import { addFriend, loadFriends, shareInvite, social } from '#lib/friends.svelte.ts';
   import { t } from '#lib/i18n.ts';
+  import { toastError } from '#lib/toast.svelte.ts';
   import Avatar from './Avatar.svelte';
   import Logo from './Logo.svelte';
 
   // Someone who sent an invite or a song: save them, then send your own service back
   let { name, platform, id, heading = 'h1' }: { name: string; platform: Platform; id?: string | undefined; heading?: 'h1' | 'h2' } = $props();
   let saved = $state(false);
-  let nameField: HTMLInputElement;
-  let missingName = $state(false);
   let myName = $state('');
   onMount(() => {
     loadFriends();
@@ -22,11 +21,10 @@
   function save() {
     addFriend({ name, platform });
     saved = true;
-    nameField.focus();
   }
 
   async function answer(mine: Platform) {
-    if (!myName.trim()) { missingName = true; nameField.focus(); return; }
+    if (!myName.trim()) { toastError(t().nameFirst); return; }
     await shareInvite(page.url.origin, { name: myName.trim().slice(0, NAME_MAX), platform: mine }, t().inviteCopiedTo(name));
   }
 </script>
@@ -40,13 +38,12 @@
 </div>
 <div class="actions">
   <a class="button primary" href="musiclink://app/friend?{new URLSearchParams({ name, service: inviteSlugs[platform], ...(id ? { u: id } : {}) })}">{t().saveInApp}</a>
-  <button class="button ghost" aria-live="polite" onclick={save} disabled={saved}>{saved ? t().saved(name) : t().saveInBrowser}</button>
+  <button class="button ghost" onclick={save} disabled={saved}>{saved ? t().saved(name) : t().saveInBrowser}</button>
 </div>
 <div class="answer">
   <h3>{t().andYou}</h3>
   <p>{t().sendBack(name)}</p>
-  <input bind:this={nameField} aria-label={t().yourName} aria-invalid={missingName} oninput={() => (missingName = false)} bind:value={myName} maxlength={NAME_MAX} placeholder={t().yourName} autocomplete="given-name" />
-  {#if missingName}<p role="alert">{t().nameFirst}</p>{/if}
+  <input bind:value={myName} maxlength={NAME_MAX} placeholder={t().yourName} autocomplete="given-name" />
   <div class="services">
     {#each platformSchema.options as mine}
       <button onclick={() => answer(mine)}><Logo platform={mine} size={22} />{platforms[mine]}</button>
@@ -59,7 +56,6 @@
   .title { font-size: 28px; margin: 0 0 4px; overflow-wrap: anywhere; }
   h2.title { font-size: 22px; }
   p { color: var(--muted); font-size: 14px; margin: 0; }
-  p[role="alert"] { color: var(--error); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .actions .button { flex: 1; }
   .answer { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); text-align: left; }
