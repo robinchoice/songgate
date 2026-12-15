@@ -112,3 +112,70 @@ test('the converter and the feedback panel keep their drafts across live window 
     await expect(panel.getByRole('button', { name: 'Senden', exact: true })).toBeInViewport();
   }
 });
+
+test('regression: keyboard activation opens the bug report and Escape returns to the bug button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('checkbox', { name: 'Testmodus' }).check();
+  const bug = page.getByRole('button', { name: 'Fehler melden' });
+  await bug.press('Enter');
+  await expect(page.getByRole('dialog').locator('textarea')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(bug).toBeFocused();
+  await bug.press('Space');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('regression: feedback keeps focus inside and restores it on dismissal and success', async ({ page }) => {
+  await page.route('**/api/v1/feedback', route => route.fulfill({ json: { ok: true } }));
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Feedback geben' });
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('textarea')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator('input')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
+  await dialog.locator('textarea').fill('Test feedback');
+  await dialog.getByRole('button', { name: 'Senden' }).press('Enter');
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole('alert')).toContainText('Danke');
+});
+
+test('regression: a short feedback draft explains why send is disabled', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Feedback geben' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('textarea').fill('Test');
+  await expect(dialog.getByRole('status')).toContainText('5 Zeichen');
+  await dialog.locator('textarea').fill('Test!');
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+});
+
+test('regression: the confirmation leaves the focused footer button visible on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.route('**/api/v1/feedback', route => route.fulfill({ json: { ok: true } }));
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Feedback geben' });
+  await trigger.press('Enter');
+  await page.locator('textarea').fill('Test feedback');
+  await page.getByRole('button', { name: 'Senden' }).press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(trigger).toBeFocused();
+  expect(await trigger.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button;
+  })).toBe(true);
+});
+
+test('regression: removing the screenshot returns focus to the report', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('checkbox', { name: 'Testmodus' }).check();
+  await page.getByRole('button', { name: 'Fehler melden' }).press('Enter');
+  await page.getByRole('button', { name: 'Screenshot entfernen' }).press('Enter');
+  await expect(page.locator('textarea')).toBeFocused();
+});

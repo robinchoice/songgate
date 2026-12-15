@@ -25,6 +25,10 @@
     gap: 0.5rem;
     pointer-events: none;
   }
+  :global(body:has(footer :focus, .sticky :focus)) .toasts {
+    top: max(1rem, env(safe-area-inset-top));
+    bottom: auto;
+  }
   .toast {
     display: flex;
     gap: 0.75rem;

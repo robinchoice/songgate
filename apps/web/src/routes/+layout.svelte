@@ -2,6 +2,7 @@
   import { APP_BAND, APP_NAME, bandColor, bandGradient, GLOW } from '@app/shared';
   import { browser } from '$app/env';
   import { page } from '$app/state';
+  import { feedback } from '#lib/feedback.svelte.ts';
   import Feedback from '#lib/components/Feedback.svelte';
   import Toasts from '#lib/components/Toasts.svelte';
   import { t } from '#lib/i18n.ts';
@@ -31,7 +32,7 @@
   <meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 <div class="root" style:--gradient={bandGradient(APP_BAND, GLOW)} style:--accent={bandColor((APP_BAND.from + APP_BAND.to) / 2, GLOW)}>
-  {@render children()}
+  <div inert={!!feedback.kind}>{@render children()}</div>
   {#if browser}<Feedback />{/if}
   <Toasts />
 </div>
@@ -83,5 +84,6 @@
   :global(.button.primary:hover:not(:disabled)) { filter: brightness(1.05); }
   :global(.button.ghost) { background: transparent; color: var(--text); border-color: var(--border-strong); font-weight: 550; }
   :global(.button.ghost:hover:not(:disabled)) { background: var(--raised); }
+  :global(input::placeholder), :global(textarea::placeholder) { color: var(--muted); opacity: 1; }
   :global(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

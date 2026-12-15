@@ -38,6 +38,10 @@
   let email = $state(localStorage.getItem(EMAIL_KEY) ?? '');
   let sending = $state(false);
   let marking = $state(false);
+  let panel = $state<HTMLDivElement>();
+  let bug = $state<HTMLButtonElement>();
+  let markButton = $state<HTMLButtonElement>();
+  let cancel = $state<HTMLButtonElement>();
   let textarea = $state<HTMLTextAreaElement>();
 
   // Stays on screen when the window shrinks
@@ -76,9 +80,22 @@
   }
 
   $effect(() => {
-    if (!feedback.kind) return;
+    const kind = feedback.kind;
+    if (!kind) return;
     message = '';
     tick().then(() => textarea?.focus());
+    return () => {
+      tick().then(() => {
+        if (kind === 'bug') bug?.focus();
+        else document.querySelector<HTMLButtonElement>('footer .feedback')?.focus();
+      });
+    };
+  });
+
+  $effect(() => {
+    if (!marking) return;
+    cancel?.focus();
+    return () => { tick().then(() => markButton?.focus()); };
   });
 
   async function send(e: SubmitEvent) {
@@ -138,6 +155,21 @@
   }
 
   function keydown(e: KeyboardEvent) {
+    if (!feedback.kind) return;
+    if (e.key === 'Tab') {
+      const dialog = marking ? cancel?.closest('[role=dialog]') : panel;
+      if (!dialog) return;
+      const controls = dialog.querySelectorAll<HTMLElement>('button:enabled, textarea, summary, input');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    }
     if (e.key !== 'Escape') return;
     if (marking) marking = false;
     else if (feedback.kind) closeFeedback();
@@ -161,6 +193,8 @@
   <button
     type="button"
     class="bug"
+    bind:this={bug}
+    onclick={event => { if (event.detail === 0) report(); }}
     data-feedback-ignore
     style:left="clamp(env(safe-area-inset-left), {x}px, calc(100% - 44px - env(safe-area-inset-right)))"
     style:top="clamp(env(safe-area-inset-top), {y}px, calc(100% - 44px - env(safe-area-inset-bottom)))"
@@ -183,7 +217,7 @@
 {#if feedback.kind}
   <button type="button" class="scrim" data-feedback-ignore tabindex="-1" aria-label={t().close} onclick={closeFeedback}
   ></button>
-  <div class="panel" data-feedback-ignore role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+  <div class="panel" bind:this={panel} inert={marking} data-feedback-ignore role="dialog" aria-modal="true" aria-labelledby="feedback-title">
     <button type="button" class="close" aria-label={t().close} onclick={closeFeedback}>×</button>
     <h2 id="feedback-title">{feedback.kind === 'bug' ? t().reportBug : t().giveFeedback}</h2>
     <form onsubmit={send}>
@@ -197,9 +231,9 @@
       {#if feedback.screenshot}
         <img class="shot" src={feedback.screenshot} alt="Screenshot" />
         <div class="links">
-          <button type="button" onclick={() => (feedback.screenshot = null)}>{t().removeScreenshot}</button>
+          <button type="button" onclick={() => { feedback.screenshot = null; textarea?.focus(); }}>{t().removeScreenshot}</button>
           <span aria-hidden="true">·</span>
-          <button type="button" onclick={() => (marking = true)}>{t().markSpot}</button>
+          <button type="button" bind:this={markButton} onclick={() => (marking = true)}>{t().markSpot}</button>
         </div>
       {/if}
       <details>
@@ -215,16 +249,17 @@
         <span>{t().emailLabel} <small>{t().optional}</small></span>
         <input type="email" bind:value={email} maxlength="255" autocomplete="email" placeholder={t().emailPlaceholder} />
       </label>
+      {#if message && message.trim().length < 5}<small role="status">{t().feedbackTooShort}</small>{/if}
       <button type="submit" class="primary" disabled={sending || message.trim().length < 5}>{sending ? t().sending : t().send}</button>
     </form>
   </div>
 {/if}
 
 {#if marking && feedback.screenshot}
-  <div class="mark" data-feedback-ignore>
+  <div class="mark" data-feedback-ignore role="dialog" aria-modal="true" aria-label={t().markSpot}>
     <div class="toolbar">
       <span>{t().markHint}</span>
-      <button type="button" class="secondary" onclick={() => (marking = false)}>{t().cancel}</button>
+      <button type="button" class="secondary" bind:this={cancel} onclick={() => (marking = false)}>{t().cancel}</button>
       <button type="button" class="primary" disabled={!rect} onclick={finishMark}>{t().done}</button>
     </div>
     <div
