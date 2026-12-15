@@ -85,13 +85,20 @@ describe('Spotify', () => {
     const playlist = await readPlaylist({ input: `https://open.spotify.com/intl-de/playlist/${spotifyId}?si=x`, country: 'AT' }, { fetcher: spotifyFetcher(embedPage(embedData(spotifyTracks))) });
     expect(playlistSchema.parse(playlist)).toEqual(playlist);
     expect(playlist).toEqual({
-      source: { platform: 'spotify', id: spotifyId, country: 'AT', url: spotifyUrl, title: 'All Out 90s', owner: 'Spotify', artworkUrl: 'https://i.scdn.co/image/cover', total: 150 },
+      source: { platform: 'spotify', id: spotifyId, country: 'AT', url: spotifyUrl, title: 'All Out 90s', owner: 'Spotify', artworkUrl: 'https://i.scdn.co/image/cover', total: 148 },
       tracks: [
         { title: 'It’s All Coming Back to Me Now', artist: 'Céline Dion', url: 'https://open.spotify.com/track/5EQzuYfTZt7B2LqlvTF49l', durationSeconds: 457, artworkUrl: null },
         { title: 'Get Lucky', artist: 'Daft Punk, Pharrell Williams', url: 'https://open.spotify.com/track/27QvYgBk0CHOVHthWnkuWt', durationSeconds: 248, artworkUrl: null },
       ],
       truncated: true,
     });
+  });
+
+  test('regression: a short list with episodes is not called cut', async () => {
+    const page = '<meta name="music:song_count" content="4"/>';
+    const playlist = await readPlaylist({ input: spotifyUrl, country: 'DE' }, { fetcher: spotifyFetcher(embedPage(embedData(spotifyTracks)), page) });
+    expect(playlist.source.total).toBe(2);
+    expect(playlist.truncated).toBe(false);
   });
 
   test('without the normal page the total is what the embed holds', async () => {

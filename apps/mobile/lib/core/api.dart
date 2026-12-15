@@ -129,18 +129,17 @@ class Api {
   }
 
   /// A playlist read from its source service. Long ones take a while.
-  Future<Playlist> playlist(String input, {String country = 'DE'}) async {
-    final json = await _playlistCall(
-      'GET /api/v1/playlist',
-      () => client.get(
-        _url('/playlist')
-            .replace(queryParameters: {'input': input, 'country': country}),
-        headers: _headers,
-      ),
-      const Duration(seconds: 60),
-    );
-    return Playlist.fromJson(json);
-  }
+  Future<Playlist> playlist(String input, {String country = 'DE'}) =>
+      _playlistCall(
+        'GET /api/v1/playlist',
+        () => client.get(
+          _url('/playlist')
+              .replace(queryParameters: {'input': input, 'country': country}),
+          headers: _headers,
+        ),
+        const Duration(seconds: 60),
+        Playlist.fromJson,
+      );
 
   /// Up to [matchMax] songs found on [target], in the order of [tracks]. A 429
   /// carries `retryAfter`.
@@ -148,30 +147,31 @@ class Api {
     String target,
     List<PlaylistTrack> tracks, {
     String country = 'DE',
-  }) async {
-    final json = await _playlistCall(
-      'POST /api/v1/playlist/match',
-      () => client.post(
-        _url('/playlist/match'),
-        headers: {'content-type': 'application/json', ..._headers},
-        body: jsonEncode({
-          'target': target,
-          'country': country,
-          'tracks': [for (final track in tracks) track.toJson()],
-        }),
-      ),
-      const Duration(seconds: 70),
-    );
-    return [
+  }) => _playlistCall(
+    'POST /api/v1/playlist/match',
+    () => client.post(
+      _url('/playlist/match'),
+      headers: {'content-type': 'application/json', ..._headers},
+      body: jsonEncode({
+        'target': target,
+        'country': country,
+        'tracks': [for (final track in tracks) track.toJson()],
+      }),
+    ),
+    const Duration(seconds: 70),
+    (json) => [
       for (final result in json['results'] as List<dynamic>)
         TrackMatch.fromJson(result as Map<String, dynamic>),
-    ];
-  }
+    ],
+  );
 
-  Future<Map<String, dynamic>> _playlistCall(
+  /// Parses inside the try, so an answer of the wrong shape becomes
+  /// `invalidAnswer` instead of an uncaught TypeError.
+  Future<T> _playlistCall<T>(
     String call,
     Future<http.Response> Function() send,
     Duration timeout,
+    T Function(Map<String, dynamic> json) parse,
   ) async {
     try {
       final response = await send().timeout(timeout);
@@ -179,8 +179,9 @@ class Api {
         _noteError(response.statusCode, call);
         throw _failure(response);
       }
-      return jsonDecode(utf8.decode(response.bodyBytes))
-          as Map<String, dynamic>;
+      return parse(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
     } on ApiException {
       rethrow;
     } on TimeoutException {

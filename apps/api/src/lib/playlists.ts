@@ -45,7 +45,8 @@ export function spotifyEmbedPlaylist(html: string, id: string, songCount: string
   });
   return {
     url: `https://open.spotify.com/playlist/${id}`, title: entity.title, owner: entity.subtitle || null, artworkUrl: https(entity.coverArt?.sources[0]?.url),
-    total: Math.max(Number(songCount) || 0, tracks.length), tracks,
+    // Skipped episodes and local files do not count as missing
+    total: Math.max((Number(songCount) || 0) - (entity.trackList.length - tracks.length), tracks.length), tracks,
   };
 }
 

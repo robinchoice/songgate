@@ -179,6 +179,25 @@ void main() {
       );
     });
 
+    test('regression: an answer of the wrong shape is an invalid answer, not a hang', () async {
+      final api = Api(
+        MockClient((request) async => json({'results': null})),
+        'https://example.com',
+      );
+      final invalid = throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          AppLocale.de.messages.invalidAnswer,
+        ),
+      );
+      await expectLater(api.playlist('https://deezer.com/playlist/1'), invalid);
+      await expectLater(
+        api.matchTracks('deezer', [PlaylistTrack.fromJson(track(1))]),
+        invalid,
+      );
+    });
+
     test('match posts JSON and a 429 carries Retry-After', () async {
       http.Request? sent;
       final api = Api(
@@ -435,6 +454,33 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'regression: a pause without Retry-After is waited out too, not an error',
+      (tester) async {
+        var calls = 0;
+        await mount(tester, (request) async {
+          if (request.url.path == '/api/v1/playlist/match' && ++calls == 1) {
+            return http.Response(
+              jsonEncode({'error': 'Pause', 'code': 'RATE_LIMITED'}),
+              429,
+            );
+          }
+          return server(2)(request);
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Kurze Pause, die Dienste bremsen …'), findsOneWidget);
+        expect(find.text('Pause'), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(calls, 2);
+        expect(
+          find.textContaining('von 2 auf Apple Music gefunden'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('picking another target ends the wait for the first', (
       tester,

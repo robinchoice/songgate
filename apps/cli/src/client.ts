@@ -32,7 +32,8 @@ export function createClient(url: string, locale: Locale, m: Messages) {
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
       const error = errorSchema.safeParse(json).data;
-      const seconds = Number(res.headers.get('retry-after'));
+      // A missing header must stay missing, Number(null) would be 0 and retry without a pause
+      const seconds = Number(res.headers.get('retry-after') ?? Number.NaN);
       if (!error) throw new Failure(m.cliBadAnswer, EXIT.error);
       throw new ApiFailure([error.error, error.searchUrl].filter(Boolean).join('\n'), error.code, res.status === 429 && Number.isFinite(seconds) ? seconds : undefined);
     }

@@ -150,11 +150,12 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         setState(() => done.addAll(results));
       } on ApiException catch (error) {
         if (!mounted || run != _run) return;
-        final wait = error.retryAfter;
-        if (error.status != 429 || wait == null) {
+        if (error.status != 429) {
           setState(() => _matchError = error.message);
           return;
         }
+        // A limit from the service itself comes without Retry-After
+        final wait = error.retryAfter ?? 5;
         setState(() => _waiting = true);
         await _sleep(math.min(math.max(wait, 1), 120));
         if (!mounted || run != _run) return;

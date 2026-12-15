@@ -2,7 +2,9 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { type Conversion, type ConversionInput, messages, type Playlist, type Song } from '@app/shared';
 import { createApp } from '../../api/src/app';
 import { ResolutionError } from '../../api/src/lib/providers';
+import { z } from 'zod';
 import { run } from './cli';
+import { ApiFailure, createClient } from './client';
 import { EXIT } from './command';
 
 const song: Song = {
@@ -231,6 +233,17 @@ test('regression: playlist waits out a rate limit with Retry-After, tells on std
   expect(json.code).toBe(EXIT.ok);
   expect(json.err).toBe('');
   expect(json.json().results).toHaveLength(30);
+});
+
+test('regression: a rate limit without Retry-After leaves the wait to the default instead of retrying at once', async () => {
+  const limited = Bun.serve({ port: 0, fetch: () => Response.json({ error: 'slow down', code: 'RATE_LIMITED' }, { status: 429 }) });
+  try {
+    const failure = await createClient(limited.url.origin, 'de', de).get('/playlist', z.unknown()).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ApiFailure);
+    expect((failure as ApiFailure).retryAfter).toBeUndefined();
+  } finally {
+    limited.stop(true);
+  }
 });
 
 test('playlist without --to ends with exit 2 and names the services; API errors end with exit 1', async () => {
