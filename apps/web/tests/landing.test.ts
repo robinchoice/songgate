@@ -41,3 +41,10 @@ for (const [name, userAgent, store, other] of [['iPhone', IPHONE, 'Laden im App 
     });
   });
 }
+
+test('regression: both introductions include playlists', async ({ page }) => {
+  for (const language of ['de', 'en']) {
+    await page.goto('/?lang=' + language);
+    await expect(page.locator('.lede')).toContainText(/playlists/i);
+  }
+});

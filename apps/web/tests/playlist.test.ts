@@ -117,3 +117,20 @@ test('a new link while matching stops the old matching', async ({ page }) => {
 test('a share link to a playlist that cannot be read is a not-found page', async ({ request }) => {
   expect((await request.get('/s/playlist/xx/1')).status()).toBe(404);
 });
+
+test('regression: playlist results announce their title and distinguish track actions', async ({ page }) => {
+  await page.route('**/api/v1/playlist/match', route => route.fulfill({ json: answer(route.request().postDataJSON()) }));
+  await open(page);
+  await expect(page.getByRole('heading', { name: playlist.source.title })).toBeFocused();
+  await expect(page.locator('li a').first()).toHaveAccessibleName(/Öffnen.*Song 1.*Artist 1/);
+  await expect(page.locator('li a').nth(4)).toHaveAccessibleName(/Nur Suche.*Song 5.*Artist 5/);
+});
+
+test('regression: browsers without native sharing distinguish the playlist link from the list', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write']);
+  await page.route('**/api/v1/playlist/match', route => route.fulfill({ json: answer(route.request().postDataJSON()) }));
+  await open(page);
+  await page.getByRole('button', { name: 'Link kopieren', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Playlist-Link kopiert');
+  await expect(page.getByRole('button', { name: 'Liste kopieren' })).toBeVisible();
+});

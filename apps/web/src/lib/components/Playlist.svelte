@@ -24,6 +24,7 @@
   const videoIds = $derived(matching.target === 'youtubeMusic' ? results.flatMap(result => result.found ? new URL(result.url).searchParams.get('v') ?? [] : []) : []);
   const parts = $derived(youtubePlaylistUrls(videoIds));
 
+  let canShare = $state(false);
   let chipRow: HTMLElement | undefined = $state();
   // The chosen chip stays in view in the scrolling row, without moving the page
   $effect(() => {
@@ -35,6 +36,7 @@
   });
 
   onMount(() => {
+    canShare = typeof navigator.share === 'function';
     matching.start(defaultTarget(source.platform, social.me?.platform));
   });
   onDestroy(() => matching.stop());
@@ -52,7 +54,7 @@
 
   async function share() {
     const url = shareUrl(location.origin, playlistSharePath(source), social.me);
-    if (typeof navigator.share !== 'function') return copy(url, t().copied);
+    if (!canShare) return copy(url, t().playlistLinkCopied);
     try { await navigator.share({ title: source.title, url }); }
     catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) toastError(t().shareFailedCopy); }
   }
@@ -66,7 +68,7 @@
     {:else if source.artworkUrl}<img class="cover" src={source.artworkUrl} alt="" referrerpolicy="no-referrer" />
     {:else}<span class="cover placeholder" aria-hidden="true">♪</span>{/if}
     <div class="titles">
-      <h1>{source.title}</h1>
+      <h1 tabindex="-1">{source.title}</h1>
       <p class="meta">{t().playlistMeta(source.owner, serviceName(source.platform, 'playlist'), source.total)}</p>
     </div>
     {#if onclose}<button class="newlink" type="button" aria-label={t().otherLink} title={t().otherLink} onclick={onclose}>×</button>{/if}
@@ -93,8 +95,8 @@
         <span class="no">{i + 1}</span>
         {#if track.artworkUrl}<img class="art" src={track.artworkUrl} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />{:else}<span class="art" aria-hidden="true">♪</span>{/if}
         <span class="tt"><strong>{track.title}</strong><small>{track.artist}</small></span>
-        {#if result?.found}<a class="status" href={result.url} target="_blank" rel="noreferrer"><Logo platform={matching.target} kind="playlist" size={16} />{t().open}</a>
-        {:else if result}<a class="status search" href={result.url} target="_blank" rel="noreferrer">{t().searchOnly}</a>
+        {#if result?.found}<a class="status" aria-label={`${t().open} · ${track.title} · ${track.artist}`} href={result.url} target="_blank" rel="noreferrer"><Logo platform={matching.target} kind="playlist" size={16} />{t().open}</a>
+        {:else if result}<a class="status search" aria-label={`${t().searchOnly} · ${track.title} · ${track.artist}`} href={result.url} target="_blank" rel="noreferrer">{t().searchOnly}</a>
         {:else if matching.error}<span class="status wait" aria-hidden="true">–</span>
         {:else}<span class="status wait" aria-hidden="true"><span class="spinner small" class:still={!running || i >= done + MATCH_MAX}></span></span>{/if}
       </li>
@@ -104,7 +106,7 @@
 <div class="sticky">
   <div class="out">
     <div class="actions">
-      <button class="button primary" type="button" onclick={share}>{t().sharePlaylist}</button>
+      <button class="button primary" type="button" onclick={share}>{canShare ? t().sharePlaylist : t().copyPlaylistLink}</button>
       <button class="button ghost" type="button" disabled={done < total} onclick={() => copy(playlistText(playlist, results, location.origin, page.data.locale), t().listCopied)}>{t().copyList}</button>
     </div>
     {#if !running && parts.length}
@@ -158,7 +160,7 @@
   .tt strong, .tt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tt strong { font-weight: 600; font-size: 15px; }
   .tt small { color: var(--muted); font-size: 13px; }
-  .status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); }
+  .status { min-height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); }
   .status:hover { background: var(--raised); }
   .status.search { color: var(--muted); border-style: dashed; }
   .status.wait { border-color: transparent; color: var(--muted); }
