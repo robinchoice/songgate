@@ -9,7 +9,7 @@ const errorAnswer = z.object({ error: z.string().min(1), code: z.string().option
 export const recentErrors: string[] = [];
 
 function noteError(method: string, path: string, status: number | string) {
-  recentErrors.unshift(`${method} /api/v1${path} → ${status}`);
+  recentErrors.unshift(`${method} /api/v1${path.split('?')[0]} → ${status}`);
   recentErrors.length = Math.min(recentErrors.length, 5);
 }
 
@@ -27,8 +27,8 @@ async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, sign
       body: JSON.stringify(body), signal,
     });
     if (!response.ok) {
-      noteError(method, path, response.status);
       const body = errorAnswer.safeParse(await response.json().catch(() => null)).data;
+      if (body?.code !== 'PLAYLIST') noteError(method, path, response.status);
       throw new ApiError(body?.error || t().serviceDown, body?.code, Number(response.headers.get('retry-after')) || undefined);
     }
     return response.json();
@@ -44,5 +44,5 @@ async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, sign
 
 export const api = {
   post: <T>(path: string, body: unknown, signal?: AbortSignal, quiet?: boolean) => call<T>('POST', path, body, signal, quiet),
-  get: <T>(path: string, signal?: AbortSignal) => call<T>('GET', path, undefined, signal),
+  get: <T>(path: string, signal?: AbortSignal) => call<T>('GET', path, undefined, signal, true),
 };

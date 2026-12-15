@@ -85,7 +85,6 @@
   .open:hover { background: rgb(255 255 255 / .1); }
   .open strong { flex: 1; font-weight: 650; min-width: 0; }
   .open small { color: var(--muted); font-size: 12.5px; }
-  .open.missing { opacity: .6; }
   .apps { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
   .apps a { color: var(--text); }
   .open.mine { grid-column: 1 / -1; padding: 20px; background: linear-gradient(rgb(40 39 46 / .92), rgb(40 39 46 / .92)) padding-box, var(--gradient) border-box; border: 1px solid transparent; }
@@ -104,6 +103,9 @@
     .open { padding: 14px; gap: 10px; }
     .open small { display: none; }
     .open.mine small { display: inline; }
+    .open.missing { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+    .open.missing :global(svg) { grid-row: span 2; }
+    .open.missing small { display: block; }
     .promo { flex-wrap: wrap; }
     .promo .button { flex: 1 0 100%; }
   }

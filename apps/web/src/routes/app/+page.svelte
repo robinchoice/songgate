@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import Friends from '#lib/components/Friends.svelte';
   import Logo from '#lib/components/Logo.svelte';
   import Playlist from '#lib/components/Playlist.svelte';
@@ -47,7 +47,18 @@
   });
   onDestroy(() => request?.abort());
 
-  function reset() { request?.abort(); loading = false; song = null; playlist = null; error = ''; }
+  let main: HTMLElement;
+
+  async function reset() {
+    request?.abort();
+    loading = false;
+    song = null;
+    playlist = null;
+    error = '';
+    input = '';
+    await tick();
+    main.querySelector('input')?.focus();
+  }
 
   async function find(event?: SubmitEvent) {
     event?.preventDefault();
@@ -72,7 +83,11 @@
       if (current.signal.aborted) return;
       error = e instanceof Error ? e.message : t().requestFailed;
     } finally {
-      if (!current.signal.aborted) loading = false;
+      if (!current.signal.aborted) {
+        loading = false;
+        await tick();
+        if (!current.signal.aborted) main.querySelector<HTMLElement>(error ? '#song' : 'h1')?.focus();
+      }
     }
   }
 
@@ -102,9 +117,9 @@
 {#if song?.source.artworkUrl}<div class="backdrop" aria-hidden="true" style:background-image="url({JSON.stringify(song.source.artworkUrl)})"></div>{/if}
 <div class="shell">
   <header><a href="/" class="brand"><img class="brand-icon" src="/favicon.svg" alt="" width="30" height="30" /> Songgate</a></header>
-  <main>
+  <main bind:this={main}>
     {#if playlist}
-      <Playlist {playlist} onclose={() => { reset(); input = ''; }} />
+      <Playlist {playlist} onclose={reset} />
     {:else if !song}
       <section class="start">
         <form class="field" onsubmit={find}>
@@ -124,10 +139,10 @@
         <div class="head">
           {#if song.source.artworkUrl}<img class="cover" src={song.source.artworkUrl} alt="" referrerpolicy="no-referrer" />{:else}<span class="cover placeholder" aria-hidden="true">♪</span>{/if}
           <div class="titles">
-            <h1>{song.source.title}</h1>
+            <h1 tabindex="-1">{song.source.title}</h1>
             <p class="meta">{[song.source.artist, t().kindFrom(song.source.kind, serviceName(song.source.platform, song.source.kind))].filter(Boolean).join(' · ')}</p>
           </div>
-          <button class="newlink" type="button" aria-label={t().otherLink} title={t().otherLink} onclick={() => { reset(); input = ''; }}>×</button>
+          <button class="newlink" type="button" aria-label={t().otherLink} title={t().otherLink} onclick={reset}>×</button>
         </div>
         <div>
           <Friends bind:selected={chosen} bind:services />
@@ -135,7 +150,7 @@
             {#each servicesFor(song.source.kind) as platform (platform)}
               {@const link = song.links[platform]}
               {@const names = friends.filter(friend => friend.platform === platform).map(friend => friend.name)}
-              <button type="button" class="tile" class:missing={!link.found} aria-pressed={services.includes(platform)} onclick={() => toggle(platform)}>
+              <button type="button" class="tile" aria-pressed={services.includes(platform)} onclick={() => toggle(platform)}>
                 <Logo {platform} kind={song.source.kind} size={32} />
                 <span><strong>{serviceName(platform, song.source.kind)}</strong><small>{!link.found ? t().searchOnly : names.length ? names.join(', ') : platform === song.source.platform ? t().sourceService : t().found}</small></span>
                 <span class="check" aria-hidden="true">{services.includes(platform) ? '✓' : ''}</span>
@@ -175,8 +190,7 @@
   .field { display: flex; align-items: center; gap: 12px; padding: 7px 7px 7px 18px; border-radius: 22px; background: rgb(255 255 255 / .05); border: 1px solid var(--border-strong); }
   .field:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
   .src { width: 26px; height: 26px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0; }
-  #song { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--text); font-size: 17px; padding: 13px 0; }
-  #song::placeholder { color: #6E6C76; }
+  #song { flex: 1; min-width: 0; border: 0; background: none; outline-offset: -2px; color: var(--text); font-size: 17px; padding: 13px 0; }
   .detected { margin: 10px 0 0 18px; font-size: 14px; color: var(--muted); min-height: 22px; }
   .detected b { color: var(--text); font-weight: 600; }
   .loading { display: inline-flex; align-items: center; gap: 10px; }
@@ -203,7 +217,6 @@
   .tile strong { display: block; font-weight: 650; padding-right: 18px; }
   .tile small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile[aria-pressed="true"] { background: linear-gradient(rgb(36 35 42 / .92), rgb(36 35 42 / .92)) padding-box, var(--gradient) border-box; border-color: transparent; }
-  .tile.missing { opacity: .6; }
   .apps { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
   .apps a { color: var(--text); }
   .check { position: absolute; top: 10px; right: 12px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; font-size: 12px; color: var(--ink); }
