@@ -23,7 +23,7 @@ final apiProvider = Provider(
 /// The last failed lookups, newest first. Feedback sends them along.
 final recentErrors = <String>[];
 
-void _noteError(Object status, [String call = 'GET /api/v1/song']) {
+void _noteError(Object status, String call) {
   recentErrors.insert(0, '$call → $status');
   if (recentErrors.length > 5) recentErrors.removeLast();
 }
@@ -98,39 +98,20 @@ class Api {
     }
   }
 
-  Future<Song> song(String input, {String country = 'DE'}) async {
-    try {
-      final response = await client
-          .get(
-            _url('/song')
-                .replace(queryParameters: {'input': input, 'country': country}),
-            headers: _headers,
-          )
-          .timeout(const Duration(seconds: 25));
-      if (response.statusCode >= 400) {
-        _noteError(response.statusCode);
-        throw _failure(response);
-      }
-      return Song.fromJson(
-        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-      );
-    } on ApiException {
-      rethrow;
-    } on TimeoutException {
-      throw ApiException(locale.messages.searchTimeout);
-    } on http.ClientException {
-      _noteError('offline');
-      throw ApiException(locale.messages.offline);
-    } on FormatException {
-      throw ApiException(locale.messages.invalidAnswer);
-    } on TypeError {
-      throw ApiException(locale.messages.invalidAnswer);
-    }
-  }
+  Future<Song> song(String input, {String country = 'DE'}) => _call(
+    'GET /api/v1/song',
+    () => client.get(
+      _url('/song')
+          .replace(queryParameters: {'input': input, 'country': country}),
+      headers: _headers,
+    ),
+    const Duration(seconds: 25),
+    Song.fromJson,
+  );
 
   /// A playlist read from its source service. Long ones take a while.
   Future<Playlist> playlist(String input, {String country = 'DE'}) =>
-      _playlistCall(
+      _call(
         'GET /api/v1/playlist',
         () => client.get(
           _url('/playlist')
@@ -147,7 +128,7 @@ class Api {
     String target,
     List<PlaylistTrack> tracks, {
     String country = 'DE',
-  }) => _playlistCall(
+  }) => _call(
     'POST /api/v1/playlist/match',
     () => client.post(
       _url('/playlist/match'),
@@ -167,7 +148,7 @@ class Api {
 
   /// Parses inside the try, so an answer of the wrong shape becomes
   /// `invalidAnswer` instead of an uncaught TypeError.
-  Future<T> _playlistCall<T>(
+  Future<T> _call<T>(
     String call,
     Future<http.Response> Function() send,
     Duration timeout,

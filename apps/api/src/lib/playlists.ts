@@ -2,7 +2,7 @@ import type { PlaylistTrack } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
 import { appleMusicToken } from './apple-music';
-import { appleUrl, https, pageMeta, playlistCall, ResolutionError, youtube, YOUTUBE_VIDEO_ID, type MusicLink, type Session } from './providers';
+import { appleUrl, https, isrcCode, musicKitArtwork, pageMeta, playlistCall, ResolutionError, youtube, YOUTUBE_VIDEO_ID, type MusicLink, type Session } from './providers';
 
 // Reading a playlist from its source service. Spotify has no API for other people's playlists since
 // February 2026, so its public embed page is read: it lists the first 100 songs and nothing else.
@@ -12,7 +12,6 @@ export type YouTubePlaylists = { playlist: (id: string, signal: AbortSignal) => 
 
 // A page of a paged list stops after this many requests, whatever the service claims
 const MAX_PAGES = 100;
-const isrcCode = (value?: string) => value && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(value) ? { isrc: value } : {};
 const duration = (seconds?: number) => seconds !== undefined && seconds > 0 ? { durationSeconds: Math.round(seconds) } : {};
 // A list whose items all fail to parse has a new format; single odd items are skipped
 function items<T extends z.ZodType>(schema: T, list: unknown[]): z.infer<T>[] {
@@ -87,14 +86,13 @@ const appleItem = z.object({ type: z.literal('songs'), attributes: z.object({
   name: z.string(), artistName: z.string().default(''), url: z.string(), durationInMillis: z.number().optional(),
   isrc: z.string().optional(), artwork: z.object({ url: z.string() }).optional(),
 }) });
-const appleArtwork = (url?: string) => https(url?.replace('{w}x{h}', '300x300'));
 
 function appleTracks(list: unknown[]): PlaylistTrack[] {
   return items(appleItem, list).flatMap(({ attributes: song }) => {
     const url = appleUrl(song.url, true);
     return url && song.name.trim() ? [{
       title: song.name.trim(), artist: song.artistName.trim(), url, ...isrcCode(song.isrc),
-      ...duration(song.durationInMillis === undefined ? undefined : song.durationInMillis / 1000), artworkUrl: appleArtwork(song.artwork?.url),
+      ...duration(song.durationInMillis === undefined ? undefined : song.durationInMillis / 1000), artworkUrl: musicKitArtwork(song.artwork?.url, 300),
     }] : [];
   });
 }
@@ -116,7 +114,7 @@ async function applePlaylistData(link: MusicLink, { request }: Session): Promise
     tracks.push(...appleTracks(body.data));
     next = body.next;
   }
-  return { title: first.attributes.name, owner: first.attributes.curatorName || null, artworkUrl: appleArtwork(first.attributes.artwork?.url), tracks };
+  return { title: first.attributes.name, owner: first.attributes.curatorName || null, artworkUrl: musicKitArtwork(first.attributes.artwork?.url, 300), tracks };
 }
 
 export const youtubePlaylists: YouTubePlaylists = {

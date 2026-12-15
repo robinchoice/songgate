@@ -1,7 +1,7 @@
 import type { Conversion, Platform } from '@app/shared';
 import { YTNodes } from 'youtubei.js';
 import { z } from 'zod';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, normalize, parsed, providerCall, recording, pageMeta, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, musicKitArtwork, normalize, parsed, providerCall, recording, pageMeta, ResolutionError, topCandidates, youtube, type MusicLink, type Session } from './providers';
 import { spotifyTrackIds } from './spotify';
 import { tidalAlbums, tidalCatalog, tidalPageMeta, tidalSearch } from './tidal';
 
@@ -115,7 +115,7 @@ async function upcCandidates(target: Platform, upc: string, country: string, cur
     if (target === 'appleMusic') {
       return (await appleCatalog(`${country.toLowerCase()}/albums`, { 'filter[upc]': upc }, appleAlbum, current))
         .filter(album => album.attributes.playParams !== undefined)
-        .flatMap(({ attributes: album }) => appleCandidate(album.url, album.name, https(album.artwork?.url.replace('{w}x{h}', '100x100'))));
+        .flatMap(({ attributes: album }) => appleCandidate(album.url, album.name, musicKitArtwork(album.artwork?.url, 100)));
     }
     if (target === 'deezer') {
       // Deezer answers an unknown UPC with an error object, which does not parse as an album

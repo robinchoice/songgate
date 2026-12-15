@@ -389,19 +389,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
 
   /// Opens a link in the service's app, or in the browser without it.
   Future<void> _open(String link) async {
-    final uri = Uri.parse(link);
-    try {
-      if (await launchUrl(
-            uri,
-            mode: LaunchMode.externalNonBrowserApplication,
-          ) ||
-          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on PlatformException {
-      // Reported below
+    if (!await openInServiceApp(link) && mounted) {
+      _notice(ref.read(messagesProvider).openFailed);
     }
-    if (mounted) _notice(ref.read(messagesProvider).openFailed);
   }
 
   void _notice(String message) =>

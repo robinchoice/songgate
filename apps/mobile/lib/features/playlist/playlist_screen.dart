@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
 import '../../core/api.dart';
@@ -182,19 +181,9 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
 
   /// Opens a link in the service's app, or in the browser without it.
   Future<void> _open(String link) async {
-    final uri = Uri.parse(link);
-    try {
-      if (await launchUrl(
-            uri,
-            mode: LaunchMode.externalNonBrowserApplication,
-          ) ||
-          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on PlatformException {
-      // Reported below
+    if (!await openInServiceApp(link) && mounted) {
+      _notice(ref.read(messagesProvider).openFailed);
     }
-    if (mounted) _notice(ref.read(messagesProvider).openFailed);
   }
 
   AppLocale get _locale => ref.read(localeProvider).value ?? AppLocale.de;

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const platforms = {
   'appleMusic': 'Apple Music',
@@ -33,6 +35,21 @@ String serviceName(String platform, String kind) =>
     platform == 'appleMusic' && isPodcast(kind)
     ? 'Apple Podcasts'
     : platforms[platform] ?? platform;
+
+/// Opens a link in the service's app, or in the browser without it. False when
+/// neither works.
+Future<bool> openInServiceApp(String link) async {
+  final uri = Uri.parse(link);
+  try {
+    return await launchUrl(
+          uri,
+          mode: LaunchMode.externalNonBrowserApplication,
+        ) ||
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
+    return false;
+  }
+}
 
 final _sources = {
   'appleMusic': RegExp(r'(?:music|podcasts|itunes)\.apple\.com/'),

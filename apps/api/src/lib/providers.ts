@@ -54,6 +54,9 @@ export const BROWSER_USER_AGENT = `Mozilla/5.0 (compatible; ${APP_USER_AGENT})`;
 export const https = (url?: string | null) => url?.startsWith('https://') ? url : null;
 // Apple's artwork URLs name their size, the iTunes API hands out 100×100
 export const appleArtwork600 = (url?: string | null) => url?.replace('/100x100bb.', '/600x600bb.');
+// The Apple Music API leaves the size of its artwork URLs open as {w}x{h}
+export const musicKitArtwork = (url: string | undefined, size: number) => https(url?.replace('{w}x{h}', `${size}x${size}`));
+export const isrcCode = (value?: string) => value && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(value) ? { isrc: value } : {};
 
 export function appleUrl(link: string, keepSongId: boolean) {
   const url = new URL(link);

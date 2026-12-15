@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { findAlbums, loadAlbum, youtubeAlbums, type YouTubeAlbums } from './albums';
 import { loadPlaylist, youtubePlaylists, type YouTubePlaylists } from './playlists';
 import { findPodcasts, loadPodcast, podcastApps, youtubePodcasts, type AppleShow, type Podcast, type YouTubePodcasts } from './podcasts';
-import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, itunesResults, parsed, providerCall, recording, ResolutionError, session, pageMeta, SPOTIFY_ID, topCandidates, youtube, YOUTUBE_VIDEO_ID, type Fetch, type MusicLink, type Session } from './providers';
+import { appleArtwork600, appleCatalog, appleUrl, codeFailure, deezerData, deezerFound, https, isrcCode, itunesResults, musicKitArtwork, parsed, providerCall, recording, ResolutionError, session, pageMeta, SPOTIFY_ID, topCandidates, youtube, YOUTUBE_VIDEO_ID, type Fetch, type MusicLink, type Session } from './providers';
 import { spotifyCandidates } from './spotify';
 import { tidalCatalog, tidalPageMeta, tidalSearch, tidalTracks } from './tidal';
 
@@ -22,7 +22,6 @@ const appleSong = z.object({ id: z.string(), attributes: z.object({
   name: z.string(), url: z.string(), albumName: z.string().optional(), durationInMillis: z.number().optional(),
   isrc: z.string().optional(), artwork: z.object({ url: z.string() }).optional(), playParams: z.unknown().optional(),
 }) });
-const isrcCode = (value?: string) => value && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(value) ? { isrc: value } : {};
 type Track = { title: string; artist: string; url: string; durationSeconds?: number; artworkUrl: string | null; isrc?: string };
 type YouTubeSong = { id: string; title: string; artists: string[]; album?: string; durationSeconds?: number; artworkUrl: string | null };
 export type MusicSearch = (query: string, signal: AbortSignal) => Promise<YouTubeSong[]>;
@@ -169,7 +168,7 @@ async function isrcCandidates(target: Platform, isrc: string, country: string, c
       // The oldest song ID is usually the original album, compilations come later
       return (await appleCatalog(`${country.toLowerCase()}/songs`, { 'filter[isrc]': isrc }, appleSong, current))
         .filter(song => song.attributes.playParams !== undefined).toSorted((a, b) => Number(a.id) - Number(b.id))
-        .flatMap(({ attributes: song }) => appleCandidate(song.url, song.name, song.albumName, song.durationInMillis, https(song.artwork?.url.replace('{w}x{h}', '100x100'))));
+        .flatMap(({ attributes: song }) => appleCandidate(song.url, song.name, song.albumName, song.durationInMillis, musicKitArtwork(song.artwork?.url, 100)));
     }
     if (target === 'deezer') {
       // Deezer answers an unknown ISRC with an error object, which does not parse as a track
