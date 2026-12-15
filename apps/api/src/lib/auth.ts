@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { type Database, sessions, users } from '@app/db';
 import { and, eq, gt } from 'drizzle-orm';
 import type { Context } from 'hono';
@@ -12,7 +13,7 @@ export const generateToken = () => Buffer.from(crypto.getRandomValues(new Uint8A
 // Only hashes are stored, so a leaked database holds no usable tokens or codes
 export const hashToken = (token: string) => new Bun.CryptoHasher('sha256').update(token).digest('hex');
 
-export const sessionExpiry = () => new Date(Date.now() + SESSION_DAYS * DAY);
+export const sessionExpiry = (email: string) => new Date(Date.now() + (isReview(email) ? 1 : SESSION_DAYS) * DAY);
 
 // Codes sent by mail or SMS: six digits, valid for 15 minutes, CODE_ATTEMPTS guesses
 export const CODE_ATTEMPTS = 5;
@@ -39,10 +40,10 @@ export async function currentUser(db: Database, c: Context) {
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))
     .limit(1);
-  if (!row) return null;
+  if (!row || (isReview(row.email) && !reviewCode(row.email))) return null;
   // At most once a day the session runs SESSION_DAYS from now again
-  if (row.expiresAt.getTime() - Date.now() < (SESSION_DAYS - 1) * DAY) {
-    await db.update(sessions).set({ expiresAt: sessionExpiry() }).where(eq(sessions.id, row.sessionId));
+  if (!isReview(row.email) && row.expiresAt.getTime() - Date.now() < (SESSION_DAYS - 1) * DAY) {
+    await db.update(sessions).set({ expiresAt: sessionExpiry(row.email) }).where(eq(sessions.id, row.sessionId));
   }
   const { expiresAt: _, ...user } = row;
   return user;
@@ -50,9 +51,28 @@ export async function currentUser(db: Database, c: Context) {
 
 const envList = (name: string) => (process.env[name] ?? '').split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean);
 
+// Only reserved, non-deliverable identities can use a store password. Removing
+// the address also revokes access for existing accounts and active sessions.
+export const isReview = (email: string) => email.endsWith('@review.invalid');
+
+function reviewCode(email: string) {
+  const store = /^(apple|google)-[a-f0-9]{32}@review\.invalid$/.exec(email)?.[1];
+  if (!store || !envList('SIGNUP_ALLOWLIST').includes(email)) return null;
+  return store === 'apple' ? process.env.APPLE_REVIEW_CODE : process.env.GOOGLE_REVIEW_CODE;
+}
+
+// Reviewers still need a fresh, attempt-limited challenge. Its random code
+// is discarded, so no reusable password or its hash goes into the database.
+export function matchesCode(email: string, input: string, codeHash: string) {
+  if (!isReview(email)) return codeHash === hashToken(input);
+  const code = reviewCode(email);
+  return !!code && timingSafeEqual(Buffer.from(input), Buffer.from(code));
+}
+
 // Sign-up stays closed until Robin opens it (SIGNUP_OPEN=true): existing accounts
 // log in, new ones only for the addresses in SIGNUP_ALLOWLIST.
 export async function mayLogIn(db: Database, email: string) {
+  if (isReview(email)) return !!reviewCode(email);
   if (process.env.SIGNUP_OPEN === 'true' || envList('SIGNUP_ALLOWLIST').includes(email)) return true;
   const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   return !!user;

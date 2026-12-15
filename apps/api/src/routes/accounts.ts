@@ -4,7 +4,7 @@ import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import type { z } from 'zod';
 import { altchaChallenge, altchaSolved } from '../lib/altcha';
-import { CODE_ATTEMPTS, codeExpiry, currentUser, generateToken, hashToken, mayLogIn, MINUTE, sessionExpiry, sixDigitCode, toUser, userColumns } from '../lib/auth';
+import { CODE_ATTEMPTS, codeExpiry, currentUser, generateToken, hashToken, isReview, matchesCode, mayLogIn, MINUTE, sessionExpiry, sixDigitCode, toUser, userColumns } from '../lib/auth';
 import { t } from '../lib/i18n';
 import { sendMail } from '../lib/mail';
 import { clientIp, rateLimit } from '../lib/rate-limit';
@@ -49,7 +49,7 @@ export function accountRoutes(db: Database) {
       ]);
       const code = sixDigitCode();
       await db.insert(loginCodes).values({ email: input.email, codeHash: hashToken(code), expiresAt: codeExpiry() });
-      await sendMail({ to: input.email, subject: t(c).loginCodeSubject(code), text: t(c).loginCodeText(code) });
+      if (!isReview(input.email)) await sendMail({ to: input.email, subject: t(c).loginCodeSubject(code), text: t(c).loginCodeText(code) });
       return c.json({ ok: true });
     })
 
@@ -64,7 +64,7 @@ export function accountRoutes(db: Database) {
         .set({ attempts: sql`${loginCodes.attempts} + 1` })
         .where(and(eq(loginCodes.email, input.email), isNull(loginCodes.usedAt), gt(loginCodes.expiresAt, new Date()), lt(loginCodes.attempts, CODE_ATTEMPTS)))
         .returning({ id: loginCodes.id, codeHash: loginCodes.codeHash });
-      const match = open.find(row => row.codeHash === hashToken(input.code));
+      const match = open.find(row => matchesCode(input.email, input.code, row.codeHash));
       if (!match) return c.json({ error: t(c).codeWrong }, 400);
       const [used] = await db
         .update(loginCodes)
@@ -77,7 +77,7 @@ export function accountRoutes(db: Database) {
       await db.insert(users).values({ email: input.email }).onConflictDoNothing();
       const [user] = await db.select(userColumns).from(users).where(eq(users.email, input.email));
       const token = generateToken();
-      await db.insert(sessions).values({ userId: user!.id, tokenHash: hashToken(token), expiresAt: sessionExpiry() });
+      await db.insert(sessions).values({ userId: user!.id, tokenHash: hashToken(token), expiresAt: sessionExpiry(input.email) });
       return c.json({ token, user: toUser(user!) });
     })
 

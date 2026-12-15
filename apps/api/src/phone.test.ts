@@ -22,7 +22,7 @@ const suite = Oprf.Suite.P256_SHA256;
 
 beforeAll(() => migrateDb(process.env.DATABASE_URL), 20_000);
 afterAll(() => db.$client.end());
-afterEach(() => { delete process.env.SIGNUP_ALLOWLIST; });
+afterEach(() => { delete process.env.SIGNUP_ALLOWLIST; delete process.env.GOOGLE_REVIEW_CODE; });
 
 const json = async (response: Response) => z.looseObject({}).parse(await response.json());
 
@@ -37,13 +37,13 @@ function call(path: string, { method = 'GET', body, token, ip = crypto.randomUUI
 const lastCode = (prefix: string) =>
   log.mock.calls.map(args => String(args[0])).findLast(line => line.startsWith(prefix))?.match(/\b(\d{6})\b/)?.[1];
 
-async function logIn(name = 'Lea', platform = 'spotify') {
-  const email = `test-${crypto.randomUUID()}@example.com`;
+async function logIn(name = 'Lea', platform = 'spotify', email = `test-${crypto.randomUUID()}@example.com`, reviewCode?: string) {
   process.env.SIGNUP_ALLOWLIST = email;
   const challenge = challengeSchema.parse(await (await call('/altcha')).json());
   const altcha = btoa(JSON.stringify({ challenge, solution: await solveChallenge({ challenge, deriveKey }) }));
   await call('/auth/code', { method: 'POST', body: { email, altcha } });
-  const answer = z.object({ token: z.string(), user: z.object({ id: z.string() }) }).parse(await (await call('/auth/code/verify', { method: 'POST', body: { email, code: lastCode(`[mail] To ${email}:`) } })).json());
+  const code = reviewCode ?? lastCode(`[mail] To ${email}:`);
+  const answer = z.object({ token: z.string(), user: z.object({ id: z.string() }) }).parse(await (await call('/auth/code/verify', { method: 'POST', body: { email, code } })).json());
   await call('/me', { method: 'PATCH', token: answer.token, body: { name, platform } });
   return { token: answer.token, id: answer.user.id };
 }
@@ -137,6 +137,38 @@ function open(directory: z.infer<typeof entrySchema>, key: string) {
   decipher.setAuthTag(sealed.subarray(-16));
   return JSON.parse(Buffer.concat([decipher.update(sealed.subarray(12, -16)), decipher.final()]).toString());
 }
+
+test('reviewers can only confirm a fictional number and search their synthetic directory, without SMS', async () => {
+  const regular = await logIn();
+  await confirm(regular.token);
+  const directory = async (token: string) => entrySchema.parse(await (await call('/discover/directory', { token })).json());
+  const before = await directory(regular.token);
+  const email = `google-${crypto.randomUUID().replaceAll('-', '')}@review.invalid`;
+  const code = '321012';
+  process.env.GOOGLE_REVIEW_CODE = code;
+  const { token } = await logIn('Test', 'deezer', email, code);
+  const phone = '+12025550123';
+  const contact = '+12025550124';
+  const send = (number: string) => call('/me/phone', { method: 'POST', token, body: { phone: number } });
+  const verify = (number: string, pin: string) => call('/me/phone/verify', { method: 'POST', token, body: { phone: number, code: pin } });
+  expect((await send(contact)).status).toBe(400);
+  expect((await verify(phone, code)).status).toBe(400);
+  expect((await send(phone)).status).toBe(200);
+  expect(lastCode(`[sms] To ${phone}:`)).toBeUndefined();
+  expect((await verify(contact, code)).status).toBe(400);
+  expect((await verify(phone, '000000')).status).toBe(400);
+  expect((await verify(phone, code)).status).toBe(200);
+  const demo = await directory(token);
+  expect(demo.entries).toHaveLength(1);
+  expect((await directory(regular.token)).entries).toHaveLength(before.entries.length);
+  const keys = await keysFor(token, [contact]);
+  const real = await keysFor(regular.token, [contact]);
+  if (typeof keys === 'number' || typeof real === 'number') throw new Error('evaluation failed');
+  expect(open(demo, keys[0]!)).toMatchObject({ name: 'Sam', platform: 'spotify' });
+  expect(open(demo, real[0]!)).toBeNull();
+  await call('/me/phone', { method: 'DELETE', token });
+  expect((await call('/discover/directory', { token })).status).toBe(403);
+}, 20_000);
 
 test('discovery finds confirmed contacts by their numbers and nobody else', async () => {
   const lea = await logIn('Lea', 'appleMusic');

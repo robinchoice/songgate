@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const unset = z.literal('');
+const reviewCode = z.string().regex(/^\d{6}$/).or(unset).exactOptional();
 const port = z.string().regex(/^\d+$/).refine(value => Number(value) <= 65535);
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -20,6 +21,8 @@ const envSchema = z.object({
   SPOTIFY_CLIENT_SECRET: z.string().exactOptional(),
   SIGNUP_ALLOWLIST: z.string().exactOptional(),
   SIGNUP_OPEN: z.enum(['true', 'false', '']).exactOptional(),
+  APPLE_REVIEW_CODE: reviewCode,
+  GOOGLE_REVIEW_CODE: reviewCode,
   OPRF_KEY: z.string().regex(/^([0-9a-f]{64})?$/).exactOptional(),
   SEVEN_API_KEY: z.string().exactOptional(),
 });

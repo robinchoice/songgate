@@ -13,7 +13,12 @@ const log = spyOn(console, 'log');
 
 beforeAll(() => migrateDb(process.env.DATABASE_URL), 20_000);
 afterAll(() => db.$client.end());
-afterEach(() => { delete process.env.SIGNUP_ALLOWLIST; delete process.env.SIGNUP_OPEN; });
+afterEach(() => {
+  delete process.env.SIGNUP_ALLOWLIST;
+  delete process.env.SIGNUP_OPEN;
+  delete process.env.APPLE_REVIEW_CODE;
+  delete process.env.GOOGLE_REVIEW_CODE;
+});
 
 const json = async (response: Response) => z.looseObject({}).parse(await response.json());
 const loginSchema = z.object({
@@ -41,6 +46,63 @@ const mailedCode = (email: string) => {
 };
 
 const newEmail = () => `test-${crypto.randomUUID()}@example.com`;
+
+const reviewEmail = (store: string) => `${store}-${crypto.randomUUID().replaceAll('-', '')}@review.invalid`;
+const request = async (email: string) => call('/auth/code', { method: 'POST', body: { email, altcha: await altcha() } });
+const verify = (email: string, code: string) => call('/auth/code/verify', { method: 'POST', body: { email, code } });
+
+test('store credentials need the allowlist, a configured password and a fresh challenge per login', async () => {
+  const apple = reviewEmail('apple');
+  const google = reviewEmail('google');
+  const other = reviewEmail('other');
+  const appleCode = '012345';
+  process.env.APPLE_REVIEW_CODE = appleCode;
+  const googleCode = '543210';
+  process.env.SIGNUP_ALLOWLIST = [apple, google, other].join(',');
+  expect((await request(google)).status).toBe(403);
+  expect((await request(other)).status).toBe(403);
+  process.env.GOOGLE_REVIEW_CODE = googleCode;
+  expect((await request(reviewEmail('google'))).status).toBe(403);
+  expect((await verify(apple, appleCode)).status).toBe(400);
+  expect((await request(apple.toUpperCase())).status).toBe(200);
+  expect((await verify(apple, googleCode)).status).toBe(400);
+  const first = loginSchema.parse(await (await verify(apple, appleCode)).json());
+  expect((await verify(apple, appleCode)).status).toBe(400);
+  expect((await request(google)).status).toBe(200);
+  const second = loginSchema.parse(await (await verify(google, googleCode)).json());
+  expect(first.user.id).not.toBe(second.user.id);
+  expect((await call('/me', { token: second.token })).status).toBe(200);
+  const [session] = await db.select().from(sessions).where(eq(sessions.userId, second.user.id));
+  expect(session!.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 86_400_000);
+  expect(mailedCode(apple)).toBeUndefined();
+  expect(mailedCode(google)).toBeUndefined();
+  expect((await call('/me', { method: 'DELETE', token: first.token })).status).toBe(200);
+  expect((await request(apple)).status).toBe(200);
+  const next = loginSchema.parse(await (await verify(apple, appleCode)).json());
+  expect(next.user.id).not.toBe(first.user.id);
+  expect((await call('/me', { token: first.token })).status).toBe(401);
+  expect((await request(apple)).status).toBe(200);
+  delete process.env.SIGNUP_ALLOWLIST;
+  expect((await verify(apple, appleCode)).status).toBe(400);
+  expect((await request(apple)).status).toBe(403);
+  expect((await call('/me', { token: next.token })).status).toBe(401);
+}, 30_000);
+
+test('a review password cannot log into a mail account or outlive rotation', async () => {
+  const apple = reviewEmail('apple');
+  const email = newEmail();
+  process.env.SIGNUP_ALLOWLIST = [apple, email].join(',');
+  expect((await request(email)).status).toBe(200);
+  const code = mailedCode(email) === '012345' ? '012346' : '012345';
+  process.env.APPLE_REVIEW_CODE = code;
+  expect((await verify(email, code)).status).toBe(400);
+  expect((await verify(email, mailedCode(email)!)).status).toBe(200);
+  expect((await request(apple)).status).toBe(200);
+  process.env.APPLE_REVIEW_CODE = '123456';
+  expect((await verify(apple, code)).status).toBe(400);
+  for (let i = 0; i < 4; i++) expect((await verify(apple, '000000')).status).toBe(400);
+  expect((await verify(apple, '123456')).status).toBe(400);
+});
 
 async function logIn(email = newEmail()) {
   process.env.SIGNUP_ALLOWLIST = email;

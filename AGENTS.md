@@ -56,6 +56,8 @@ Background: [Android: Adaptive do’s and don’ts](https://developer.android.co
 
 ## Pitfalls
 
+- **Store review accounts need an explicit allowlist entry and a separate password per store.** Use `apple-<32 random lowercase hex digits>@review.invalid` or `google-<32 random lowercase hex digits>@review.invalid` in `SIGNUP_ALLOWLIST` with the corresponding six-digit `APPLE_REVIEW_CODE` or `GOOGLE_REVIEW_CODE` in the API environment. Only these test accounts reuse the password for a fresh login challenge and for the fictional number +1 202 555 0123, without mail or SMS. Their isolated directory contains only Sam (+1 202 555 0124), see `docs/store/review-notes.txt`. Sessions expire after 24 hours, removing the address or clearing the code blocks existing sessions as well.
+
 - App dock: the band under the Pleasance wordmark in the footer (web `AppDock.svelte` with `lib/dock.ts`, app `lib/core/app_dock.dart` with `dock.dart`) pops up the Pleasance apps from https://pleasance.org/apps.json, loaded on first hover or tap without cookies or referrer and parsed by `pleasanceAppsSchema` (web links only). The web CSP allows `https://pleasance.org` in `connect-src`; without the list the band stays a line.
 - Gitleaks 8.30.1 reads the checkout's `.gitleaksignore` in addition to `--gitleaks-ignore-path`. The workflow replaces it with `CONFIG_REF`'s version too; fork PRs use the base commit's config and ignores.
 - Correlated subselects in `sql` templates: in a single-table select Drizzle renders columns without table names, including inside templates. `exists (select 1 from ${subs} where ${subs.userId} = ${users.id})` becomes `where "user_id" = "id"`, silently referring to the subselect's ID. Use a join or `alias()`, or two simple queries.
@@ -161,7 +163,7 @@ Android symbols are separated into `aab/` for Play installations and `apk/` for 
 - The README is only a short introduction for visitors: the sections „Secret scan“, „For agents“, „CLI“ and „Release builds“, which starter keeps in its README, are here.
 - The legal pages are not copied into `publicPages` as Markdown: their Markdown has title, description and a link to the HTML page, so there is only one binding version of Impressum, Datenschutz and AGB.
   The `<h2>` check therefore leaves them out.
-- Accounts exist in the app only and log in by mail code only: no magic links, passkeys, web login, `/invite` or `ADMIN_EMAILS`. Testers get in through `SIGNUP_ALLOWLIST` until sign-up opens.
+- Accounts exist in the app only and use mail codes except for the store review accounts above. There are no magic links, passkeys, web login, `/invite` or `ADMIN_EMAILS`. Testers get in through `SIGNUP_ALLOWLIST` until sign-up opens.
 - The CLI has no `login`, `whoami`, `logout`, session file or exit code 3: accounts exist in the app only, `convert` needs none. Its tests need no database, they run with plain `bun test`.
 - Biome runs the three rules against `any` via `bun run check`; existing formatting is kept, so this rollout does not enable the starter's other lint/format rules.
 - knip is held at `~6.44.2`: 6.45.1 reports `$app` from `extends: "$app/tsconfig"` in `apps/web/tsconfig.json` (SvelteKit 3) as an unlisted dependency. Lift the pin once a knip release reads it again.

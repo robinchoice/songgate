@@ -1,0 +1,7 @@
+Sharing music and playlists works without an account. Sign in to test profile editing, contact and group sync, invitations and optional contact discovery. Please use a clean test device with fictional contacts only. Saved Songgate contacts sync to the shared test account.
+
+Open Settings > Contacts and invite > Log in with email. Enter the email supplied in the review credentials and tap Send code. Enter the six-digit password from those credentials and tap Log in. No email is sent for this account. Start a new sign-in each time and reuse the same password. If prompted, choose a fictional name and a music service and complete the profile.
+
+For optional discovery, add Sam with +1 202 555 0124 to the device's test contacts. In Contacts and invite, choose Add number and enter +1 202 555 0123 as your own test number. Tap Text me a code, enter the same six-digit password and confirm. No SMS is sent. Only this fictional number works for this account. Choose Find contacts and grant access to Sam. The isolated test directory returns Sam on Spotify.
+
+Open your profile in Contacts and invite to log out or delete the account. Deletion removes the server profile, synced contacts and sessions. Local contacts stay on the device. Signing in again creates a fresh test account.

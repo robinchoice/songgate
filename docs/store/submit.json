@@ -4,6 +4,10 @@
   "locales": ["de-DE", "en-US"],
   "texts": "docs/store/ios",
   "release_type": "AFTER_APPROVAL",
+  "review": {
+    "demo_required": true,
+    "notes": "docs/store/review-notes.txt"
+  },
   "play": {
     "package": "org.pleasance.songgate",
     "key_secret": "GOOGLE_MUSICLINK_PLAY_KEY_BASE64"
