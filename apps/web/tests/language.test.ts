@@ -17,6 +17,15 @@ test('the footer switches to English and keeps it, the legal pages follow', asyn
   await expect(page.getByRole('heading', { name: 'Teil Musik. Alle hören sie in ihrer App.' })).toBeVisible();
 });
 
+test('regression: account deletion can be requested without the app in both languages', async ({ page }) => {
+  for (const route of ['/datenschutz', '/privacy']) {
+    await page.goto(`${route}#delete-account`);
+    await expect(page.locator('#delete-account')).toBeInViewport();
+    const request = page.getByRole('link', { name: /Löschung per E-Mail beantragen|request deletion by email/ });
+    await expect(request).toHaveAttribute('href', /^mailto:hello@pleasance\.org\?subject=.*Songgate/);
+  }
+});
+
 test('the API answers errors in the chosen language', async ({ request }) => {
   for (const [lang, start] of [['de', 'Teile bitte'], ['en', 'Please share']]) {
     const response = await request.get('/api/v1/song?input=nonsense', { headers: { 'accept-language': lang! } });

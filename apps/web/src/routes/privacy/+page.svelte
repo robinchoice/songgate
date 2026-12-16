@@ -30,7 +30,12 @@
   <h2>Account (optional, app only)</h2>
   <p>With an account your contacts and groups stay with you on all your devices. You log in with a code we send by email through Proton AG (Switzerland). For this we store your email address, the name and music service of your profile, your contacts and groups (name, music service and, when linked, the profile ID) and a session key for each login, of which we only keep a hash. The code is also stored only as a hash and expires after 15 minutes. Against abuse, your device solves a small task before each code request (ALTCHA, without cookies and without third parties), and we count requests per IP address and email address; these counters are deleted after one hour at the latest.</p>
   <p>Anyone who saved you through your invite can fetch the name and music service of your profile by its random ID, so your songs still arrive in the right place after you switch services. Nobody sees your email address. There is no search by name.</p>
-  <p>You can delete the account at any time in the app under “Contacts” → your profile → “Delete account”. We then delete account, profile, contacts and sessions at once; the contacts on your device stay. A session ends when you log out or after a year without use. The legal basis is Art. 6(1)(b) GDPR.</p>
+  <p>A session ends when you log out or after a year without use. The legal basis is Art. 6(1)(b) GDPR.</p>
+
+  <h2 id="delete-account">Delete your Songgate account</h2>
+  <p>In the app, open “Settings” → “Contacts and invite” → your profile and confirm “Delete account”.</p>
+  <p>Even without the app, you can <a href="mailto:hello@pleasance.org?subject=Delete%20my%20Songgate%20account">request deletion by email</a>. Write to hello@pleasance.org from the email address you use for Songgate. Never send a login code.</p>
+  <p>Deletion removes your account, profile, synced contacts and groups, phone number link and all sessions from our server. Local contacts and groups stay on your device.</p>
 
   <h2>Finding contacts by phone number (optional, account only)</h2>
   <p>If you add your phone number to your account, we send you a confirmation code by SMS through seven communications GmbH &amp; Co. KG (Kiel, Germany). For this the number goes to that provider once. We do not store the number, only a key value we compute from it with a secret server key (OPRF according to RFC 9497). Without that key the number cannot be recovered from it, not even in a data leak. The code is stored only as a hash and expires after 15 minutes. With a confirmed number you are findable: anyone who has your number in their address book and uses Songgate sees you with the name from their own address book and the music service of your profile. If there is no name in the address book, the app shows your profile name.</p>
@@ -47,5 +52,5 @@
   <h2>Your rights</h2>
   <p>You have the right to access, rectification, erasure, restriction of processing, data portability and objection. Write to <a href="mailto:hello@pleasance.org">hello@pleasance.org</a>. You can also lodge a complaint with a data protection authority, for example the State Commissioner for Data Protection and Freedom of Information Baden-Württemberg.</p>
 
-  <p>Last updated: November 2026</p>
+  <p>Last updated: December 2026</p>
 </LegalPage>

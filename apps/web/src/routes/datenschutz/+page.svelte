@@ -30,7 +30,12 @@
   <h2>Konto (freiwillig, nur in der App)</h2>
   <p>Mit einem Konto bleiben deine Kontakte und Gruppen auf allen deinen Geräten erhalten. Angemeldet wird mit einem Code, den wir per E-Mail über die Proton AG (Schweiz) schicken. Dafür speichern wir deine E-Mail-Adresse, den Namen und den Musikdienst deines Profils, deine Kontakte und Gruppen (Name, Musikdienst und, wenn verbunden, die Profil-Kennung) und für jede Anmeldung einen Sitzungsschlüssel, von dem wir nur einen Hashwert behalten. Den Code speichern wir ebenfalls nur als Hashwert, er verfällt nach 15 Minuten. Gegen Missbrauch rechnet dein Gerät vor jeder Code-Anfrage eine kleine Aufgabe (ALTCHA, ohne Cookies und ohne Drittanbieter), und wir zählen Anfragen pro IP-Adresse und E-Mail-Adresse; diese Zähler werden nach spätestens einer Stunde gelöscht.</p>
   <p>Wer dich über deine Einladung gespeichert hat, kann Name und Musikdienst deines Profils über dessen zufällige Kennung abrufen, damit deine Songs auch nach einem Dienstwechsel richtig ankommen. Deine E-Mail-Adresse sieht niemand. Eine Suche nach Namen gibt es nicht.</p>
-  <p>Du kannst das Konto jederzeit in der App unter „Kontakte“ → dein Profil → „Konto löschen“ löschen. Dann löschen wir Konto, Profil, Kontakte und Sitzungen sofort; die Kontakte auf deinem Gerät bleiben. Eine Sitzung endet mit dem Abmelden oder nach einem Jahr ohne Nutzung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
+  <p>Eine Sitzung endet mit dem Abmelden oder nach einem Jahr ohne Nutzung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
+
+  <h2 id="delete-account">Songgate-Konto löschen</h2>
+  <p>Öffne in der App „Einstellungen“ → „Kontakte und Einladung“ → dein Profil und bestätige „Konto löschen“.</p>
+  <p>Auch ohne App kannst du die <a href="mailto:hello@pleasance.org?subject=Songgate-Konto%20l%C3%B6schen">Löschung per E-Mail beantragen</a>. Schreib von der Adresse deines Songgate-Kontos an hello@pleasance.org. Schick keinen Anmeldecode mit.</p>
+  <p>Bei der Löschung entfernen wir Konto, Profil, synchronisierte Kontakte und Gruppen, die Verknüpfung zur Handynummer und alle Sitzungen vom Server. Lokale Kontakte und Gruppen bleiben auf deinem Gerät.</p>
 
   <h2>Kontakte über die Handynummer finden (freiwillig, nur mit Konto)</h2>
   <p>Fügst du in deinem Konto deine Handynummer hinzu, schicken wir dir einen Bestätigungscode per SMS über die seven communications GmbH &amp; Co. KG (Kiel). Dafür geht die Nummer einmal an diesen Anbieter. Wir speichern die Nummer nicht, sondern nur einen Schlüsselwert, den wir mit einem geheimen Serverschlüssel aus ihr berechnen (OPRF nach RFC 9497). Ohne diesen Schlüssel lässt sich die Nummer daraus nicht zurückgewinnen, auch nicht bei einem Datenleck. Den Code speichern wir nur als Hashwert, er verfällt nach 15 Minuten. Mit bestätigter Nummer bist du auffindbar: Wer deine Nummer im Adressbuch hat und Songgate nutzt, sieht dich mit dem Namen aus dem eigenen Adressbuch und dem Musikdienst deines Profils. Fehlt dort ein Name, zeigt die App deinen Profilnamen.</p>
@@ -47,5 +52,5 @@
   <h2>Deine Rechte</h2>
   <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib uns dafür an <a href="mailto:hello@pleasance.org">hello@pleasance.org</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg.</p>
 
-  <p>Stand: November 2026</p>
+  <p>Stand: Dezember 2026</p>
 </LegalPage>
