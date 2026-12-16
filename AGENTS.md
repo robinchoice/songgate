@@ -56,6 +56,8 @@ Background: [Android: Adaptive do’s and don’ts](https://developer.android.co
 
 ## Pitfalls
 
+- **Check the CLA before merging external contributions.** Verify every contributor signed and check third-party terms for both AGPL and separate store distribution. Keep the `cla-signatures` branch. Once signed, preserve the agreement and use a new document and signature path for new terms.
+
 - **Store review accounts need an explicit allowlist entry and a separate password per store.** Use `apple-<32 random lowercase hex digits>@review.invalid` or `google-<32 random lowercase hex digits>@review.invalid` in `SIGNUP_ALLOWLIST` with the corresponding six-digit `APPLE_REVIEW_CODE` or `GOOGLE_REVIEW_CODE` in the API environment. Only these test accounts reuse the password for a fresh login challenge and for the fictional number +1 202 555 0123, without mail or SMS. Their isolated directory contains only Sam (+1 202 555 0124), see `docs/store/review-notes.txt`. Sessions expire after 24 hours, removing the address or clearing the code blocks existing sessions as well.
 
 - App dock: the band under the Pleasance wordmark in the footer (web `AppDock.svelte` with `lib/dock.ts`, app `lib/core/app_dock.dart` with `dock.dart`) pops up the Pleasance apps from https://pleasance.org/apps.json, loaded on first hover or tap without cookies or referrer and parsed by `pleasanceAppsSchema` (web links only). The web CSP allows `https://pleasance.org` in `connect-src`; without the list the band stays a line.

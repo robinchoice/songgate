@@ -1,0 +1,19 @@
+# Songgate Contributor License Agreement
+
+By posting the signature comment requested on your pull request, you agree to these terms for your past and future original contributions intentionally submitted for inclusion in [Songgate](https://github.com/robinchoice/songgate). You retain copyright. The signature record is public.
+
+1. You grant Robin Wahl trading as Pleasance and legal successors maintaining Songgate a worldwide, non-exclusive, irrevocable, royalty-free license for the duration of copyright to use, reproduce, modify, publicly display, make available, distribute and sublicense your contributions as part of Songgate and its derivatives. This includes proprietary commercial licenses and distribution through app stores on separate terms. Only Pleasance and those successors receive this grant directly. Others receive rights under their copy’s license.
+2. Pleasance and those successors will also publish accepted contributions in source form under GNU AGPL version 3. Mandatory rights, including attribution, remain unaffected.
+3. To the extent you control patent claims necessarily infringed by your contributions alone or combined with Songgate as submitted, you grant Pleasance and those successors a worldwide, royalty-free, non-exclusive, irrevocable license for the patent term to make, use, sell, import and sublicense Songgate and its derivatives under those claims.
+4. You confirm that you may grant these rights, including any required employer consent. Identify third-party material, its license and any restrictions in your pull request. That material remains under its own terms.
+5. You have no support obligation. Contributions come without warranty to the extent permitted by law. German law applies. The English text governs in case of differences.
+
+## Beitragsvereinbarung für Songgate
+
+Mit dem angeforderten Unterschriftskommentar im Pull Request stimmst du diesen Bedingungen für deine bisherigen und künftigen eigenen Beiträge zu, die du gezielt zur Aufnahme in [Songgate](https://github.com/robinchoice/songgate) einreichst. Dein Urheberrecht bleibt bei dir. Die Unterschrift wird öffentlich dokumentiert.
+
+1. Du räumst Robin Wahl unter der Geschäftsbezeichnung Pleasance und der jeweiligen Rechtsnachfolge, die Songgate weiterführt, für die Dauer des Urheberrechts ein weltweites, einfaches, unwiderrufliches und unentgeltliches Nutzungsrecht ein. Es umfasst Nutzung, Vervielfältigung, Bearbeitung, öffentliche Wiedergabe und Zugänglichmachung, Verbreitung und Unterlizenzierung deiner Beiträge als Teil von Songgate und davon abgeleiteten Werken. Dazu gehören proprietäre kommerzielle Lizenzen und der Vertrieb über App-Stores zu gesonderten Bedingungen. Nur Pleasance und diese Rechtsnachfolge erhalten diese Rechte unmittelbar. Für alle anderen gilt die Lizenz ihrer jeweiligen Kopie.
+2. Pleasance und die Rechtsnachfolge stellen den Quellcode angenommener Beiträge zusätzlich unter der GNU AGPL Version 3 bereit. Zwingende Rechte einschließlich des Rechts auf Namensnennung bleiben unberührt.
+3. Für Patentansprüche, über die du verfügen kannst und die dein Beitrag allein oder zusammen mit Songgate bei Einreichung zwingend berührt, erteilst du Pleasance und derselben Rechtsnachfolge für die Patentlaufzeit eine weltweite, unentgeltliche, einfache und unwiderrufliche Lizenz zur Herstellung, Nutzung, Veräußerung, Einfuhr und Unterlizenzierung von Songgate und abgeleiteten Werken.
+4. Du bestätigst, dass du diese Rechte einräumen darfst und nötige Zustimmungen aus deinem Arbeitsverhältnis vorliegen. Nenne fremdes Material, seine Lizenz und Einschränkungen im Pull Request. Dafür gelten weiterhin die jeweiligen Bedingungen.
+5. Du bist zu keinem Support verpflichtet. Die Gewährleistung ist im gesetzlich zulässigen Umfang ausgeschlossen. Es gilt deutsches Recht. Bei Abweichungen ist der englische Text maßgeblich.
